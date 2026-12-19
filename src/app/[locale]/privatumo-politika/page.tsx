@@ -48,7 +48,7 @@ export default async function PrivacyPolicyPage({
 
   return (
     <div className="shell max-w-3xl py-10">
-      <h1 className="text-3xl sm:text-4xl">{dict.legal.privacyTitle}</h1>
+      <h1 className="break-words text-2xl sm:text-4xl">{dict.legal.privacyTitle}</h1>
 
       <p className="mt-3 text-sm text-ink-faint">
         {interpolate(dict.legal.lastUpdated, {
