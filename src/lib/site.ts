@@ -5,8 +5,7 @@
 
 export const SITE = {
   name: 'RATATAI',
-  /** The wordmark is rendered as "RATA" + a red "TAI", as on ratatai.com. */
-  wordmark: { lead: 'RATA', accent: 'TAI' },
+  logo: { url: '/ratatai.jpg', width: 1024, height: 1024, alt: 'RATATAI' },
   phoneDisplay: '+370 643 95480',
   phoneRaw: '+37064395480',
   whatsapp: '37064395480',

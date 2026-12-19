@@ -15,7 +15,7 @@ export function Footer({ locale }: { locale: Locale }) {
     <footer className="mt-16 border-t border-line bg-bg-alt">
       <div className="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4">
-          <Logo locale={locale} />
+          <Logo locale={locale} footer />
           <p className="max-w-xs text-sm leading-relaxed text-ink-muted">
             {dict.footer.about}
           </p>

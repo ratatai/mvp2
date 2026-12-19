@@ -5,6 +5,7 @@ import { CatalogView } from '@/components/catalog/catalog-view';
 import type { ListingCategory } from '@/domain/canonical';
 import { parseFilters } from '@/domain/filters';
 import { getDictionary, type Dictionary } from '@/i18n';
+import { SITE } from '@/lib/site';
 import { LOCALES, isLocale } from '@/i18n/config';
 import { CATEGORY_SLUGS, categoryFromSlug, routes } from '@/lib/routes';
 
@@ -50,6 +51,7 @@ export async function generateMetadata({
       ),
     },
     openGraph: {
+      images: [SITE.logo],
       title: `${dict.category[category]} — ${dict.common.siteName}`,
       description: describe(category, dict),
     },
