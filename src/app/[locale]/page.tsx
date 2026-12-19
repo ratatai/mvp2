@@ -14,6 +14,7 @@ import {
 import { LISTING_CATEGORIES } from '@/domain/canonical';
 import { DEFAULT_FILTERS } from '@/domain/filters';
 import { getDictionary } from '@/i18n';
+import { SITE } from '@/lib/site';
 import { LOCALES, isLocale } from '@/i18n/config';
 import { getSiteUrl } from '@/lib/env';
 import { fetchPublicListings } from '@/lib/repositories/listings';
@@ -37,6 +38,7 @@ export async function generateMetadata({
       languages: Object.fromEntries(LOCALES.map((item) => [item, `/${item}`])),
     },
     openGraph: {
+      images: [SITE.logo],
       title: `${dict.common.siteName} — ${dict.common.tagline}`,
       description: dict.home.heroSubtitle,
       url: `${getSiteUrl()}/${locale}`,

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { SiteDocument } from '@/components/layout/site-document';
 import { LOCALES, isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n';
+import { SITE } from '@/lib/site';
 import { getSiteUrl } from '@/lib/env';
 
 export function generateStaticParams() {
@@ -50,8 +51,9 @@ export async function generateMetadata({
       description: dict.catalog.descriptionAll,
       locale,
       url: `${siteUrl}/${locale}`,
+      images: [SITE.logo],
     },
-    icons: { icon: '/favicon.png' },
+    icons: { icon: '/ratatai-icon.png', apple: SITE.logo.url },
   };
 }
 

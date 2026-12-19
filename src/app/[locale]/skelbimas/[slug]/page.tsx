@@ -7,6 +7,7 @@ import { SellerContact } from '@/components/listing/seller-contact';
 import { ArrowLeftIcon } from '@/components/ui/icons';
 import { primaryImageOf } from '@/domain/listing.mapper';
 import { getDictionary } from '@/i18n';
+import { SITE } from '@/lib/site';
 import { LOCALES, isLocale } from '@/i18n/config';
 import { getSiteUrl } from '@/lib/env';
 import { formatDate, formatPrice } from '@/lib/format';
@@ -55,7 +56,7 @@ export async function generateMetadata({
       title: `${listing.title} — ${dict.common.siteName}`,
       description,
       url: `${getSiteUrl()}/${locale}/skelbimas/${slug}`,
-      images: image === null ? undefined : [{ url: image.public_url }],
+      images: image === null ? [SITE.logo] : [{ url: image.public_url }],
     },
   };
 }

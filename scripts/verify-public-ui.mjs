@@ -60,6 +60,19 @@ try {
       for (const suffix of ['', '/prisijungti', '/privatumo-politika', '/taisykles']) {
         await page.goto(`${base}/${locale}${suffix}`);
         await expect(page.locator('main h1')).toBeVisible();
+        if (!suffix) {
+          for (const role of ['banner', 'contentinfo']) {
+            const brand = page.getByRole(role).getByRole('link', { name: 'RATATAI', exact: true });
+            await expect(brand).toHaveAttribute('href', '/' + locale);
+            const mark = brand.getByRole('img', { name: 'RATATAI', exact: true });
+            await expect(mark).toHaveAttribute('src', /ratatai\.jpg/);
+            await mark.scrollIntoViewIfNeeded();
+            await expect.poll(() => mark.evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
+          }
+          await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/ratatai-icon.png');
+          await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/ratatai\.jpg$/);
+          pass(`RATATAI branding: ${locale} at ${width}px`);
+        }
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow ${locale} ${width}`);
         pass(`no overflow: ${locale}${suffix || '/'} at ${width}px`);
       }
@@ -83,7 +96,9 @@ try {
   d = await open(); await d.close.click(); await expect(d.drawer).toBeHidden(); await expect(d.trigger).toBeFocused(); pass('mobile menu: close and focus return');
   d = await open(); assert.equal(await page.evaluate(() => document.body.style.overflow), 'hidden');
   await page.setViewportSize({ width: 1024, height: 720 }); await expect(d.drawer).toHaveCount(0);
-  assert.equal(await page.evaluate(() => document.body.style.overflow), ''); pass('mobile menu: widening restores scrolling');
+  // React runs the scroll-lock effect cleanup after the dialog is unmounted.
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow), { timeout: 2000 }).toBe('');
+  pass('mobile menu: widening restores scrolling');
   console.log(JSON.stringify({ mode: 'public-ui-without-database', passed: checks, failed: 0, skipped: 0, browser: browser.version() }));
 } finally {
   await browser?.close(); server.kill('SIGTERM');
