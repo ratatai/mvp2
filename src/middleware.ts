@@ -20,8 +20,11 @@ import {
   REQUEST_LOCALE_HEADER,
   isLocale,
   matchLocale,
+  type Locale,
 } from '@/i18n/config';
-import { isProtectedPath } from '@/lib/routes';
+import { isMissingPublicListing } from '@/lib/repositories/public-route';
+import { categoryFromSlug, isProtectedPath } from '@/lib/routes';
+import type { Database } from '@/lib/supabase/database.types';
 
 const PUBLIC_FILE = /\.[^/]+$/;
 
@@ -29,6 +32,12 @@ function localeFromRequest(request: NextRequest) {
   const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;
   if (isLocale(cookieLocale)) return cookieLocale;
   return matchLocale(request.headers.get('accept-language'));
+}
+
+function missingDocument(request: NextRequest, locale: Locale) {
+  const url = request.nextUrl.clone();
+  url.pathname = `/${locale}/missing-public-route`;
+  return NextResponse.rewrite(url, { request, status: 404 });
 }
 
 export async function middleware(request: NextRequest) {
@@ -51,7 +60,10 @@ export async function middleware(request: NextRequest) {
   if (isLocale(first)) {
     request.headers.set(REQUEST_LOCALE_HEADER, first);
   }
-  if (PUBLIC_FILE.test(pathname)) {
+  const [, section, segment] = segments;
+  const detail =
+    segments.length === 3 && (section === 'skelbimai' || section === 'skelbimas');
+  if (PUBLIC_FILE.test(pathname) && !detail) {
     return NextResponse.next({ request });
   }
 
@@ -72,6 +84,25 @@ export async function middleware(request: NextRequest) {
 
   const locale = first;
 
+  // Next's in-page notFound() can send an empty document until hydration.
+  // Route missing documents through the global 404 without changing the URL.
+  // Keep the normal boundary for client navigation, prefetch and mutations.
+  const documentRequest =
+    detail && segment !== undefined &&
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    !request.headers.has('rsc') && !request.headers.has('next-router-prefetch');
+  let slug: string | undefined;
+  if (documentRequest) {
+    try {
+      slug = decodeURIComponent(segment);
+    } catch {
+      slug = '';
+    }
+    if (section === 'skelbimai' && categoryFromSlug(slug) === null) {
+      return missingDocument(request, locale);
+    }
+  }
+
   // ---- 2. Supabase session refresh ---------------------------------------
   let response = NextResponse.next({ request });
 
@@ -89,7 +120,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+  const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -109,6 +140,15 @@ export async function middleware(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  if (
+    section === 'skelbimas' && slug !== undefined &&
+    (await isMissingPublicListing(supabase, slug))
+  ) {
+    const missing = missingDocument(request, locale);
+    for (const cookie of response.cookies.getAll()) missing.cookies.set(cookie);
+    response = missing;
+  }
 
   // Keep the language cookie in sync with the URL the visitor actually uses.
   if (request.cookies.get(LOCALE_COOKIE)?.value !== locale) {

@@ -177,23 +177,21 @@ test.describe('public catalog', () => {
     }
   });
 
-  test('renders the 404 page in Russian for an unknown listing slug under /ru', async ({
-    page,
-  }) => {
-    const response = await page.goto(routes.listing('ru', 'no-such-listing-00000000'));
-
-    expect(response?.status()).toBe(404);
-    await expect(page.getByRole('heading', { level: 1, name: RU.notFoundTitle })).toBeVisible();
-  });
-
-  test('renders the not-found page for an unknown listing slug', async ({ page }) => {
-    const response = await page.goto(
-      routes.listing('lt', 'no-such-listing-00000000')
-    );
-
-    expect(response?.status()).toBe(404);
-    await expect(
-      page.getByRole('heading', { name: LT.notFoundTitle })
-    ).toBeVisible();
-  });
+  for (const kind of ['skelbimas', 'skelbimai'] as const) {
+    test(`renders a localized server 404 for a missing ${kind} URL`, async ({ page }) => {
+      for (const [locale, copy] of [['lt', LT], ['ru', RU], ['en', EN]] as const) {
+        const path = `/${locale}/${kind}/no-such-listing-00000000`;
+        const response = await page.goto(path);
+        expect(response?.status()).toBe(404);
+        expect(pathOf(page)).toBe(path);
+        const html = (await response?.text())?.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+        expect(html).toMatch(/<meta name="robots" content="noindex"/);
+        expect(html).toContain(`<html lang="${locale}"`);
+        expect(html).toContain(`>${copy.notFoundTitle}</h1>`);
+        await expect(page.getByRole('heading', { level: 1, name: copy.notFoundTitle })).toBeVisible();
+        await expect(page.getByRole('main').getByRole('link').first())
+          .toHaveAttribute('href', routes.home(locale));
+      }
+    });
+  }
 });

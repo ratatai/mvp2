@@ -57,7 +57,7 @@ try {
     }
     for (const width of [320, 375, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const suffix of ['', '/prisijungti']) {
+      for (const suffix of ['', '/prisijungti', '/privatumo-politika', '/taisykles']) {
         await page.goto(`${base}/${locale}${suffix}`);
         await expect(page.locator('main h1')).toBeVisible();
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow ${locale} ${width}`);
