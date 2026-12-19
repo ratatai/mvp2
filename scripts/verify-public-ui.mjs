@@ -81,9 +81,14 @@ try {
   await page.keyboard.press('Tab'); await expect(d.close).toBeFocused(); pass('mobile menu: Tab wraps both ways');
   await page.keyboard.press('Escape'); await expect(d.drawer).toBeHidden(); await expect(d.trigger).toBeFocused(); pass('mobile menu: Escape and focus return');
   d = await open(); await d.close.click(); await expect(d.drawer).toBeHidden(); await expect(d.trigger).toBeFocused(); pass('mobile menu: close and focus return');
-  d = await open(); assert.equal(await page.evaluate(() => document.body.style.overflow), 'hidden');
-  await page.setViewportSize({ width: 1024, height: 720 }); await expect(d.drawer).toHaveCount(0);
-  assert.equal(await page.evaluate(() => document.body.style.overflow), ''); pass('mobile menu: widening restores scrolling');
+  await open();
+  const bodyOverflow = () => page.evaluate(() => document.body.style.overflow);
+  await expect.poll(bodyOverflow).toBe('hidden');
+  await page.setViewportSize({ width: 1024, height: 720 });
+  // CSS can hide the drawer before React unmounts it and restores scrolling.
+  await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(0);
+  await expect.poll(bodyOverflow).toBe('');
+  pass('mobile menu: widening restores scrolling');
   console.log(JSON.stringify({ mode: 'public-ui-without-database', passed: checks, failed: 0, skipped: 0, browser: browser.version() }));
 } finally {
   await browser?.close(); server.kill('SIGTERM');

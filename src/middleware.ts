@@ -98,10 +98,9 @@ export async function middleware(request: NextRequest) {
     } catch {
       slug = '';
     }
-    if (section === 'skelbimai' && categoryFromSlug(slug) === null) {
-      return missingDocument(request, locale);
-    }
   }
+  const missingCategory =
+    section === 'skelbimai' && slug !== undefined && categoryFromSlug(slug) === null;
 
   // ---- 2. Supabase session refresh ---------------------------------------
   let response = NextResponse.next({ request });
@@ -117,7 +116,7 @@ export async function middleware(request: NextRequest) {
     supabaseUrl.length === 0 ||
     supabaseAnonKey.length === 0
   ) {
-    return response;
+    return missingCategory ? missingDocument(request, locale) : response;
   }
 
   const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
@@ -142,8 +141,9 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (
-    section === 'skelbimas' && slug !== undefined &&
-    (await isMissingPublicListing(supabase, slug))
+    missingCategory ||
+    (section === 'skelbimas' && slug !== undefined &&
+      (await isMissingPublicListing(supabase, slug)))
   ) {
     const missing = missingDocument(request, locale);
     for (const cookie of response.cookies.getAll()) missing.cookies.set(cookie);
@@ -160,7 +160,8 @@ export async function middleware(request: NextRequest) {
   }
 
   // ---- 3. Protected routes ------------------------------------------------
-  if (user === null && isProtectedPath(pathname)) {
+  // A public detail slug can itself be named "mano" or "naujas-skelbimas".
+  if (user === null && !detail && isProtectedPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = `/${locale}/prisijungti`;
     url.search = `?next=${encodeURIComponent(`${pathname}${search}`)}`;
