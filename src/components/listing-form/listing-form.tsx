@@ -3,7 +3,9 @@
 import { PhotoAssistant, copy } from './photo-assistant';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { labels } from '@/components/dashboard/labels';
+import { readDrafts, writeDraft, discardDraft } from '@/components/dashboard/local-drafts';
+import { useEffect, useMemo, useState } from 'react';
 
 import {
   createDraftAction,
@@ -56,6 +58,7 @@ export function ListingForm({
   locale,
   userId,
   initial,
+  localId,
   pilot = false,
   city = '',
 }: {
@@ -63,6 +66,7 @@ export function ListingForm({
   locale: Locale;
   userId: string;
   initial?: ListingFormInitial;
+  localId?: string;
   pilot?: boolean;
   city?: string;
 }) {
@@ -74,7 +78,7 @@ export function ListingForm({
     initial?.category ?? null
   );
   const [values, setValues] = useState<FormValues>(
-    initial?.values ?? { quantity: '4', condition: 'used' }
+    initial?.values ?? { quantity: '4', condition: 'used', city }
   );
   const [listingId, setListingId] = useState<string | null>(initial?.id ?? null);
   const [images, setImages] = useState<readonly UploaderImage[]>(
@@ -103,6 +107,28 @@ export function ListingForm({
     () => (category === null ? null : buildDraftInput(category, values)),
     [category, values]
   );
+
+  const t = labels[locale];
+  const [restored, restore] = useState(!localId);
+  useEffect(() => {
+    if (!localId || isEdit) return;
+    try {
+      const item = readDrafts(userId).find(d => d.id === localId);
+      if (item) {
+        setCategory(item.category);
+        setValues(item.values);
+        setStep(item.step);
+      } else setFormError(t.missing);
+    } catch { setFormError(t.missing); }
+    restore(true);
+  }, [localId, userId, isEdit, t]);
+
+  const partial = !listingId && category && !parseListingDraft(draftInput).ok;
+  function clearLocal() {
+    if (localId) {
+      try { discardDraft(userId,localId); } catch { setFormError(t.localError); }
+    }
+  }
 
   function set(name: string, value: string) {
     if (name === 'price') setUnit(undefined);
@@ -194,17 +220,14 @@ export function ListingForm({
    */
   async function ensureDraftThenPhotos() {
     if (listingId !== null) {
-      // In edit mode, save the data before touching photos.
-      if (isEdit || assisted) {
-        setBusy(true);
-        const result = await updateListingAction(listingId, draftInput);
-        setBusy(false);
-
-        if (!result.ok) {
-          setErrors(issuesToFieldErrors(result.issues ?? []));
-          setFormError(dict.form.errorSubmit);
-          return;
-        }
+      // Earlier fields may have changed after the first draft was created.
+      setBusy(true);
+      const result = await updateListingAction(listingId, draftInput);
+      setBusy(false);
+      if (!result.ok) {
+        setErrors(issuesToFieldErrors(result.issues ?? []));
+        setFormError(dict.form.errorSubmit);
+        return;
       }
       setStep(4);
       return;
@@ -220,6 +243,7 @@ export function ListingForm({
       return;
     }
 
+    clearLocal();
     setListingId(result.data.id);
     setStep(4);
   }
@@ -253,6 +277,14 @@ export function ListingForm({
   }
 
   async function saveWithoutPublishing() {
+    if (partial && category) {
+      try {
+        writeDraft(userId, {id:localId || crypto.randomUUID(), category, values,
+          step: step===2 || step===3 ? step : 1, updated_at:new Date().toISOString()});
+        router.replace(routes.myListings(locale)+'?status=draft');
+      } catch { setFormError(t.localError); }
+      return;
+    }
     if (listingId === null) {
       setBusy(true);
       const result = await createDraftAction(draftInput);
@@ -275,7 +307,8 @@ export function ListingForm({
       }
     }
 
-    router.push(routes.myListings(locale));
+    clearLocal();
+    router.replace(routes.myListings(locale) + (isEdit ? '' : '?status=draft'));
     router.refresh();
   }
 
@@ -425,6 +458,10 @@ export function ListingForm({
     );
   }
 
+  if (!restored) return <p role="status">…</p>;
+  if (localId && !category && formError) return <div role="alert">{formError}
+    <button className="btn-quiet" onClick={()=>router.replace(routes.myListings(locale)+'?status=draft')}>{t.draft}</button>
+  </div>;
   const stepTitles = [
     dict.form.stepCategory,
     dict.form.stepSpecs,
@@ -436,6 +473,10 @@ export function ListingForm({
 
   return (
     <div className="space-y-6">
+      <button type="button" className="inline-flex items-center gap-2 text-sm text-ink-muted hover:text-ink"
+        disabled={busy} onClick={()=>router.push(routes.myListings(locale))}>
+        <ArrowLeftIcon width={16} height={16}/>{dict.nav.myListings}
+      </button>
       {/* Progress */}
       <div>
         <p className="mb-2 text-sm text-ink-muted">
@@ -462,7 +503,7 @@ export function ListingForm({
         </p>
       )}
 
-            {pilot && step === 0 && !listingId && <PhotoAssistant locale={locale} busy={busy} setBusy={setBusy}
+      {pilot && step === 0 && !listingId && <PhotoAssistant locale={locale} busy={busy} setBusy={setBusy}
         ready={(files, data, perItem) => {
           assist(true);
           setPending(files);
@@ -753,7 +794,7 @@ export function ListingForm({
 
       {/* Navigation */}
       <div className="flex flex-wrap gap-2 border-t border-line pt-5">
-        {step > (isEdit || assisted ? 1 : 0) && (
+        {step > (listingId || assisted ? 1 : 0) && (
           <button
             type="button"
             onClick={() => setStep((current) => assisted && current === 4 ? 1 : (current - 1) as Step)}
@@ -786,17 +827,18 @@ export function ListingForm({
           </button>
         )}
 
-        {step >= 1 && !pending.length && (
+        {step >= 1 && (!pending.length || partial) && (
           <button
             type="button"
             onClick={() => void saveWithoutPublishing()}
             className="btn-quiet"
             disabled={busy}
           >
-            {isEdit ? dict.form.saveChanges : dict.form.saveDraft}
+            {partial ? t.local : isEdit ? dict.form.saveChanges : dict.form.saveDraft}
           </button>
         )}
       </div>
+      {step >= 1 && partial && <p className="text-sm text-ink-muted">{t.localHint}</p>}
     </div>
   );
 }
