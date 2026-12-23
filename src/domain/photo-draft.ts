@@ -14,6 +14,16 @@ const facts = z.object({
   total_eur: z.number().positive().max(1000000).multipleOf(0.01)
 }).partial();
 
+// Require a single explicit count. Leave ambiguous or unsupported wording
+// for manual entry; a photo count, a tyre size or "set" is not a quantity.
+function confirmsQuantity(note: string, quantity: number) {
+  const counts = note.matchAll(
+    /(?:^|[\s(])(\d{1,3})\s*(?:шт(?:ук[аи]?)?|vnt|pcs?|tyres?|tires?|padangos|padangų|шины|шин|(?:по|po|at|[xх×])(?=\s+€?\d))(?![\p{L}\p{N}])/giu
+  );
+  const matches = Array.from(counts);
+  return matches.length === 1 && Number(matches[0]?.[1]) === quantity;
+}
+
 export function photoDraft(raw: unknown, note: string) {
   const data = facts.parse(raw);
   if (!note.trim()) {
@@ -22,6 +32,10 @@ export function photoDraft(raw: unknown, note: string) {
     delete data.total_eur;
     delete data.unit_eur;
     delete data.season;
+  }
+  if (data.quantity !== undefined && !confirmsQuantity(note, data.quantity)) {
+    delete data.quantity;
+    delete data.total_eur;
   }
   const { unit_eur, total_eur, ...specs } = data;
   const values: Record<string,string> = {};

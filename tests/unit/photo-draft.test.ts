@@ -21,6 +21,32 @@ it('does not assume four tires or convert missing price to zero', () => {
 it('leaves conflicting totals for review', () => {
   expect(photoDraft({unit_eur:40,total_eur:100,quantity:4},'4 x 40 = 100').values.price).toBeUndefined();
 });
+it.each([
+  'Цена по 40 евро за штуку. Зимний комплект.',
+  'Žieminių padangų komplektas po 40 €',
+  'Winter set, €40 each, 195/60 R16, DOT 0425',
+  '2 шт. по 40 €',
+  '14 pcs at €40 each',
+  '4.4 mm, €40 each',
+  '2 шт. + 4 шт. по 40 €',
+  '4x100, €40 each',
+])('does not accept an unsupported count or calculated total: %s', note => {
+  const { values, unit } = photoDraft({ ...tire, quantity: 4, unit_eur: 40 }, note);
+  expect(values.quantity).toBeUndefined();
+  expect(values.price).toBeUndefined();
+  expect(unit).toBe(40);
+  expect(values.width).toBe('195');
+});
+it('drops a model-supplied lot total tied to an unsupported count', () => {
+  const draft = photoDraft({ quantity: 4, unit_eur: 40, total_eur: 160 }, '€40 each');
+  expect(draft).toEqual({ values: {}, unit: 40 });
+});
+it.each(['4 шт. по 40 €', '4 vnt. po 40 €', '4 at €40 each', '4 x 40 EUR'])(
+  'keeps an explicit count and per-tyre calculation: %s', note => {
+    expect(photoDraft({ quantity: 4, unit_eur: 40 }, note).values)
+      .toMatchObject({ quantity: '4', price: '160' });
+  }
+);
 it('rejects invalid measurements and DOT', () => {
   expect(() => photoDraft({width:500},'')).toThrow();
   expect(() => photoDraft({dot:'5525'},'')).toThrow();
