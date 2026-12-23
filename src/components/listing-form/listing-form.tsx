@@ -1,5 +1,6 @@
 'use client';
 
+import { PhotoAssistant, copy } from './photo-assistant';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -55,11 +56,15 @@ export function ListingForm({
   locale,
   userId,
   initial,
+  pilot = false,
+  city = '',
 }: {
   dict: Dictionary;
   locale: Locale;
   userId: string;
   initial?: ListingFormInitial;
+  pilot?: boolean;
+  city?: string;
 }) {
   const router = useRouter();
   const isEdit = initial !== undefined;
@@ -79,7 +84,20 @@ export function ListingForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const totalSteps = 6;
+  const [pending, setPending] = useState<File[]>([]);
+  const [assisted, assist] = useState(false);
+  const [unit, setUnit] = useState<number>();
+  const review = assisted && step === 1;
+  const totalSteps = assisted ? 3 : 6;
+  const progress = assisted ? (step === 1 ? 1 : step - 2) : step + 1;
+
+  function generated(v: FormValues) {
+    const size = v.width && v.aspect_ratio && v.diameter ? v.width + '/' + v.aspect_ratio + ' R' + v.diameter : '';
+    const title = [v.brand, v.model, size].filter(Boolean).join(' ').slice(0,140);
+    const season = dict.season[v.season as keyof typeof dict.season];
+    const description = [dict.category.padangos, title, season, v.dot && 'DOT ' + v.dot].filter(Boolean).join(' · ');
+    return { title, description };
+  }
 
   const draftInput = useMemo(
     () => (category === null ? null : buildDraftInput(category, values)),
@@ -87,7 +105,19 @@ export function ListingForm({
   );
 
   function set(name: string, value: string) {
-    setValues((current) => ({ ...current, [name]: value }));
+    if (name === 'price') setUnit(undefined);
+    setValues(current => {
+      const next = { ...current, [name]: value };
+      if (assisted) {
+        if (name === 'quantity' && unit) next.price = value ? String(Math.round(unit * 100) * Number(value) / 100) : '';
+        const old = generated(current);
+        const fresh = generated(next);
+        for (const key of ['title','description'] as const) {
+          if (key !== name && current[key] === old[key]) next[key] = fresh[key];
+        }
+      }
+      return next;
+    });
     // Clear the error as soon as the visitor edits the field it belongs to.
     setErrors((current) => {
       if (current[name] === undefined) return current;
@@ -122,6 +152,10 @@ export function ListingForm({
   function goNext() {
     setFormError(null);
 
+    if (review) {
+      if (validateFields([...specFieldNames('padangos'), ...STEP_FIELDS[2]!, ...STEP_FIELDS[3]!])) void ensureDraftThenPhotos();
+      return;
+    }
     if (step === 0) {
       if (category === null) return;
       setStep(1);
@@ -161,7 +195,7 @@ export function ListingForm({
   async function ensureDraftThenPhotos() {
     if (listingId !== null) {
       // In edit mode, save the data before touching photos.
-      if (isEdit) {
+      if (isEdit || assisted) {
         setBusy(true);
         const result = await updateListingAction(listingId, draftInput);
         setBusy(false);
@@ -405,19 +439,19 @@ export function ListingForm({
       {/* Progress */}
       <div>
         <p className="mb-2 text-sm text-ink-muted">
-          {interpolate(dict.form.stepOf, { step: step + 1, total: totalSteps })} ·{' '}
+          {interpolate(dict.form.stepOf, { step: progress, total: totalSteps })} ·{' '}
           <span className="text-ink">{stepTitles[step]}</span>
         </p>
         <div
           className="h-1.5 w-full overflow-hidden rounded-full bg-bg-alt"
           role="progressbar"
-          aria-valuenow={step + 1}
+          aria-valuenow={progress}
           aria-valuemin={1}
           aria-valuemax={totalSteps}
         >
           <div
             className="h-full rounded-full bg-brand transition-all"
-            style={{ width: `${((step + 1) / totalSteps) * 100}%` }}
+            style={{ width: `${(progress / totalSteps) * 100}%` }}
           />
         </div>
       </div>
@@ -428,6 +462,17 @@ export function ListingForm({
         </p>
       )}
 
+            {pilot && step === 0 && !listingId && <PhotoAssistant locale={locale} busy={busy} setBusy={setBusy}
+        ready={(files, data, perItem) => {
+          assist(true);
+          setPending(files);
+          setUnit(perItem);
+          setCategory('padangos');
+          setValues({ ...data, city, ...generated(data) });
+          setErrors({});
+          setStep(1);
+        }} />}
+      {review && <p className="card p-4" role="status">{copy[locale][4]}</p>}
       {/* Step 0 — category */}
       {step === 0 && (
         <fieldset className="space-y-3">
@@ -477,7 +522,7 @@ export function ListingForm({
       )}
 
       {/* Step 2 — price, quantity, condition */}
-      {step === 2 && (
+      {(step === 2 || review) && (
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="field-price" className="field-label">
@@ -494,7 +539,7 @@ export function ListingForm({
               aria-invalid={errors['price'] !== undefined}
               onChange={(event) => set('price', event.target.value)}
             />
-            <p className="mt-1 text-xs text-ink-faint">{dict.form.priceHint}</p>
+            <p className="mt-1 text-xs text-ink-faint">{dict.form.priceHint} {unit && unit + ' ' + copy[locale][8]}</p>
             {errors['price'] !== undefined && (
               <p className="field-error" role="alert">
                 {dict.form.errorPriceRequired}
@@ -552,7 +597,7 @@ export function ListingForm({
       )}
 
       {/* Step 3 — title, description, location */}
-      {step === 3 && (
+      {(step === 3 || review) && (
         <div className="space-y-4">
           <div>
             <label htmlFor="field-title" className="field-label">
@@ -649,7 +694,9 @@ export function ListingForm({
             userId={userId}
             initialImages={images}
             dict={dict}
-            onChange={setImages}
+            pending={pending.length ? {files: pending, label: copy[locale][6]} : undefined}
+            onBusy={setBusy}
+            onChange={next => { setImages(next); setPending([]); }}
           />
         </div>
       )}
@@ -706,10 +753,10 @@ export function ListingForm({
 
       {/* Navigation */}
       <div className="flex flex-wrap gap-2 border-t border-line pt-5">
-        {step > (isEdit ? 1 : 0) && (
+        {step > (isEdit || assisted ? 1 : 0) && (
           <button
             type="button"
-            onClick={() => setStep((current) => (current - 1) as Step)}
+            onClick={() => setStep((current) => assisted && current === 4 ? 1 : (current - 1) as Step)}
             className="btn-ghost"
             disabled={busy}
           >
@@ -723,7 +770,7 @@ export function ListingForm({
             type="button"
             onClick={goNext}
             className="btn-primary flex-1 sm:flex-none"
-            disabled={busy || (step === 0 && category === null)}
+            disabled={busy || (step === 0 && category === null) || (step === 4 && pending.length > 0)}
           >
             {busy ? dict.form.saving : dict.common.next}
             <ArrowRightIcon width={18} height={18} />
@@ -739,7 +786,7 @@ export function ListingForm({
           </button>
         )}
 
-        {step >= 1 && (
+        {step >= 1 && !pending.length && (
           <button
             type="button"
             onClick={() => void saveWithoutPublishing()}
