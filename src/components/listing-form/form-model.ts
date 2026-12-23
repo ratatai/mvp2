@@ -274,7 +274,7 @@ export function buildDraftInput(
   category: ListingCategory,
   values: FormValues
 ): Record<string, unknown> {
-  const price = Number(values['price'] ?? '');
+  const price = Number(values['price']?.trim() || NaN);
   const quantity = Number(values['quantity'] ?? '');
   const area = values['area']?.trim() ?? '';
 
