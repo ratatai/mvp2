@@ -15,6 +15,7 @@ import { routes } from '@/lib/routes';
 import { Bulk } from './community';
 import {copy} from './hub';
 import { ListingActions } from './listing-actions';
+import { indexSpecs, matchesInventory } from './inventory-search';
 import { labels } from './labels';
 import { discardDraft, readDrafts, type LocalDraft } from './local-drafts';
 
@@ -24,22 +25,6 @@ const tones = {
   draft:'text-sky-300 border-sky-400/30', active:'text-emerald-300 border-emerald-400/30',
   sold:'text-amber-300 border-amber-400/30', archived:'text-ink-muted'
 };
-function indexSpecs(specs:Listing['specs'] | Record<string,string>) {
-  const raw = specs as Record<string,unknown>;
-  const tire = (typeof raw.tire === 'object' && raw.tire ? raw.tire : raw) as Record<string,unknown>;
-  const rim = (typeof raw.rim === 'object' && raw.rim ? raw.rim : raw) as Record<string,unknown>;
-  const width = tire.width ?? raw['tire.width'];
-  const aspect = tire.aspect_ratio ?? raw['tire.aspect_ratio'];
-  const diameter = tire.diameter ?? raw['tire.diameter'] ?? raw['rim.diameter'];
-  return [tire.brand, tire.model, tire.dot, raw['tire.brand'],raw['tire.model'],rim.brand,rim.model,
-    raw['rim.brand'],rim.pcd,raw['rim.pcd'], diameter && 'R'+diameter,
-    [width,aspect,diameter].join('')].filter(Boolean).join(' ');
-}
-
-function searchable(value:string) {
-  return value.toLowerCase().replace(/(\d)\s*[rр](?=\s*\d)/g,'$1').replace(/[\s/.-]+/g,'');
-}
-
 export function Inventory({listings, locale, owner, status, offline}:{
   listings:readonly Listing[]; locale:Locale; owner:string; status?:string; offline:boolean;
 }) {
@@ -87,8 +72,7 @@ export function Inventory({listings, locale, owner, status, offline}:{
   }))];
   const matches = items.filter(item => {
     if (section !== 'all' && item.status !== section) return false;
-    const haystack = searchable([item.title,item.city,dict.category[item.category],item.specs].join(' '));
-    return query.trim().split(/\s+/).every(word => haystack.includes(searchable(word)));
+    return matchesInventory([item.title,item.city,dict.category[item.category],item.specs].join(' '), query);
   }).sort((a,b) => {
     if (sort === 'low' || sort === 'high') {
       if (a.price === null || b.price === null) return Number(a.price === null)-Number(b.price === null);
