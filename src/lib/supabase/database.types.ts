@@ -149,7 +149,7 @@ export interface Database {
         Relationships: [];
       };
     };
-    Functions: { market_hub: { Args: { op:string; args:Json }; Returns:Json } };
+    Functions: { agent_credits: { Args: { action:string; ticket?:string }; Returns:Json }; market_hub: { Args: { op:string; args:Json }; Returns:Json } };
     Enums: Record<never, never>;
   };
 }

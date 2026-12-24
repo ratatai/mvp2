@@ -8,7 +8,10 @@ export interface Product {item:string; title:string|null; price:number; slug:str
 export interface Message {id:string; item:string; peer:string; name:string|null; title:string|null; date:string; seen:boolean; mine:boolean; body:string; seller:boolean; rating:number|null}
 export interface Shop {name:string|null; stars:number|null; votes:number; items:Product[]}
 export async function hub<T=boolean>(op:string,args:Json={}) {
-  const {data,error}=await createSupabaseBrowserClient().rpc('market_hub',{op,args});
+  const db=createSupabaseBrowserClient();
+  const {data,error}=op==='wallet'
+    ? await db.rpc('agent_credits',{action:'wallet'})
+    : await db.rpc('market_hub',{op,args});
   if(error || data===null) throw new Error('market_hub');
   return data as T;
 }

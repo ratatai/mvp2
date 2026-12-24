@@ -200,7 +200,7 @@ export default async function ListingPage({
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <SellerContact
+          <SellerContact locale={locale}
             seller={seller}
             dict={dict}
             shareTitle={listing.title}

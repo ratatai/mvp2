@@ -1,4 +1,6 @@
 'use client';
+import { PaymentNotice } from '@/components/layout/payment-notice';
+import { creditText } from '@/domain/credits';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
@@ -29,6 +31,7 @@ function Composer({locale,send,busy}:{locale:Locale;send:(v:string)=>Promise<voi
  const [body,edit]=useState('');
  const t=copy[locale];
  return <form className="space-y-2" onSubmit={async e=>{e.preventDefault();if(body.trim()&&!busy)await send(body.trim())}}>
+ <PaymentNotice locale={locale} compact/>
  <textarea className="field" rows={3} aria-label={t.message} required placeholder={t.message} value={body} maxLength={1500} disabled={busy} onChange={e=>edit(e.target.value)}/>
  <button className="btn-primary" disabled={busy||!body.trim()}>{t.send}</button></form>
 }
@@ -79,6 +82,7 @@ type Data={favorites:Product[];wallet:{balance:number;entries:Entry[]};inbox:Mes
 export function Panel({locale,tab}:{locale:Locale;tab:'wallet'|'favorites'|'inbox'|'alerts'}){
  const t=copy[locale],router=useRouter(),{busy,error,run}=useTask();
  const [data,set]=useState<Partial<Data>>({}),[failed,fail]=useState(false),[thread,select]=useState(''),[version,bump]=useState(0);
+ const credits=creditText[locale];
  const op=tab==='alerts'?'inbox':tab;
  useEffect(()=>{
   let alive=true,seq=0;
@@ -104,9 +108,10 @@ export function Panel({locale,tab}:{locale:Locale;tab:'wallet'|'favorites'|'inbo
  {(error||failed)&&<p role="alert">{t.error}</p>}
  {!data[op]&&!failed&&<p role="status">…</p>}
  {data.wallet&&<>
- <div className="rounded-xl border border-brand/30 bg-brand/10 p-5"><p>{t.balance}</p><strong className="my-2 block text-3xl tabular-nums">{money(locale,data.wallet.balance)}</strong><p className="text-sm text-ink-muted">{t.disabled}</p></div>
+ <div className="rounded-xl border border-brand/30 bg-brand/10 p-5"><p>{credits.balance}</p><strong className="my-2 block text-3xl tabular-nums">{data.wallet.balance}</strong><p className="text-sm text-ink-muted">{credits.info}</p></div>
+ <p className="text-sm">{credits.pilot} {data.wallet.entries.length>0 && credits.cost}</p>
  <h3>{t.history}</h3>{!data.wallet.entries.length&&empty}
- {data.wallet.entries.map(e=><div key={e.id} className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><span>{stamp(e.date)} · {e.reason}</span><strong>{money(locale,e.amount)}</strong></div>)}</>}
+ {data.wallet.entries.map(e=><div key={e.id} className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><span>{stamp(e.date)} · {e.reason==='welcome'?credits.welcome:credits.photo}</span><strong>{e.amount>0?'+':''}{e.amount}</strong></div>)}</>}
  {data.favorites&&(!data.favorites.length?empty:data.favorites.map(row=><div className="border-t border-line" key={row.item}><ProductLink row={row} locale={locale}/><button className="btn-quiet text-sm" disabled={busy} onClick={()=>run(async()=>{await hub('forget',{item:row.item});refresh()})}>{t.forget}</button></div>))}
  {data.inbox&&(!first?(!groups.length?empty:groups.map(m=>{
  const pending=messages.filter(x=>key(x)===key(m)&&unread(x));

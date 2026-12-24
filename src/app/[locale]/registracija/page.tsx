@@ -1,3 +1,4 @@
+import { creditText } from '@/domain/credits';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
@@ -28,6 +29,7 @@ export default async function RegisterPage({
       title={dict.auth.registerTitle}
       subtitle={dict.auth.registerSubtitle}
     >
+      <p className="mb-4 rounded-xl border border-line p-3 text-sm">{creditText[locale].offer} {creditText[locale].pilot}</p>
       <RegisterForm dict={dict} locale={locale} />
     </AuthShell>
   );
