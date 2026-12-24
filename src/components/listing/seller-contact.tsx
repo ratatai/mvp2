@@ -1,5 +1,7 @@
 'use client';
 
+import { PaymentNotice } from '@/components/layout/payment-notice';
+import type { Locale } from '@/i18n/config';
 import { useState } from 'react';
 
 import {
@@ -21,10 +23,12 @@ import { toTelHref, toWhatsAppHref } from '@/lib/format';
  * public number the component shows a neutral sentence, never an error.
  */
 export function SellerContact({
+  locale,
   seller,
   dict,
   shareTitle,
 }: {
+  locale: Locale;
   seller: PublicSeller;
   dict: Dictionary;
   shareTitle: string;
@@ -69,6 +73,7 @@ export function SellerContact({
         )}
       </div>
 
+      <PaymentNotice locale={locale} compact/>
       {phone === null ? (
         <p className="text-sm text-ink-muted">{dict.listing.noPhone}</p>
       ) : !revealed ? (

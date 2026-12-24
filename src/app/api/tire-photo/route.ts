@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getSessionUser } from '@/lib/supabase/server';
+import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase/server';
 import { photoDraft, pilotAllowed } from '@/domain/photo-draft';
 
 const payload = z.object({
@@ -27,6 +27,14 @@ export async function POST(request: Request) {
   const input = payload.safeParse(await request.json().catch(() => null));
   if (!input.success) return fail(400);
   if (Date.now() < nextCall) return fail(429);
+  const db = await createSupabaseServerClient();
+  const wallet = await db.rpc('agent_credits',{action:'wallet'});
+  const credits = z.object({balance:z.number().int(),entries:z.array(z.unknown())}).safeParse(wallet.data);
+  if (wallet.error || !credits.success) return fail(503);
+  // Existing pilot accounts predate the signup offer and have no credit history.
+  const usesCredits = credits.data.entries.length > 0;
+  if (usesCredits && credits.data.balance < 10) return fail(409);
+  if (Date.now() < nextCall) return fail(429);
   nextCall = Date.now() + 30000;
   const { note, photos } = input.data;
   try {
@@ -35,6 +43,7 @@ export async function POST(request: Request) {
       headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: process.env.RATATAI_VISION_MODEL || 'gpt-5-mini',
+        reasoning_effort: 'low',
         store: false, max_completion_tokens: 3000,
         response_format: { type: 'json_object' },
         messages: [
@@ -44,11 +53,26 @@ export async function POST(request: Request) {
         ]
       })
     });
-    if (!result.ok) return fail(502);
+    if (!result.ok) {
+      // Only expose a fixed diagnostic to the authenticated pilot.
+      const code = (await result.json().catch(() => null))?.error?.code;
+      const reason = code === 'insufficient_quota' ? 'quota'
+        : result.status === 401 ? 'key'
+        : result.status === 403 ? 'permission'
+        : result.status === 404 ? 'model'
+        : result.status === 429 ? 'rate'
+        : result.status === 400 ? 'input' : 'provider';
+      return Response.json({reason}, {status:502});
+    }
     const choice = (await result.json()).choices[0];
     if (choice.finish_reason !== 'stop' || choice.message.refusal) return fail(422);
     const draft = photoDraft(JSON.parse(choice.message.content), note);
     if (!Object.keys(draft.values).length) return fail(422);
+    if (usesCredits) {
+      const debit = await db.rpc('agent_credits',{action:'photo',ticket:crypto.randomUUID()});
+      if (debit.error) return fail(503);
+      if (debit.data !== true) return fail(409);
+    }
     return Response.json(draft, {headers:{'Cache-Control':'no-store'}});
   } catch {
     return fail(502);

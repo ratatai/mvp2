@@ -1,5 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { creditText } from '@/domain/credits';
+import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import { useEffect, useState } from 'react';
 import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES, MAX_IMAGES_PER_LISTING } from '@/domain/listing.contract';
 import type { Locale } from '@/i18n/config';
 
@@ -29,6 +31,16 @@ export function PhotoAssistant({locale, ready, busy, setBusy}: {
   ready: (files: File[], values: Record<string,string>, unit?: number) => void;
 }) {
   const t = copy[locale];
+  const credits = creditText[locale];
+  const [metered, setMetered] = useState<boolean>();
+  useEffect(()=>{
+    async function check() {
+      const {data,error} = await createSupabaseBrowserClient().rpc('agent_credits',{action:'wallet'});
+      if (error || !data || typeof data!=='object' || !('entries' in data) || !Array.isArray(data.entries)) throw Error();
+      setMetered(data.entries.length>0);
+    }
+    check().catch(()=>show(t[5]));
+  },[t]);
   const [files, select] = useState<File[]>([]);
   const [note, edit] = useState('');
   const [error, show] = useState('');
@@ -42,8 +54,12 @@ export function PhotoAssistant({locale, ready, busy, setBusy}: {
         method:'POST', headers:{'Content-Type':'application/json','X-Ratatai':'photo'},
         body: JSON.stringify({photos,note})
       });
+      if (response.status === 409) return show(credits.low);
       if (response.status === 429) return show(t[7]);
-      if (!response.ok) throw Error();
+      if (!response.ok) {
+        const problem = await response.json().catch(() => null);
+        return show(t[5] + ' (' + (problem?.reason ?? response.status) + ')');
+      }
       const draft = await response.json();
       ready(files, draft.values, draft.unit);
     } catch { show(t[5]); } finally { setBusy(false); }
@@ -57,7 +73,8 @@ export function PhotoAssistant({locale, ready, busy, setBusy}: {
       </label>
       <textarea className="field" placeholder={t[2]} aria-label={t[2]} maxLength={400}
         disabled={busy} value={note} onChange={e => edit(e.target.value)} />
-      <button className="btn-primary" type="button" disabled={busy || !files.length || files.length > MAX_IMAGES_PER_LISTING}
+      <p className="text-sm text-ink-muted">{metered===undefined ? "…" : metered ? credits.cost : credits.free}</p>
+      <button className="btn-primary" type="button" disabled={metered===undefined || busy || !files.length || files.length > MAX_IMAGES_PER_LISTING}
         onClick={() => void analyse()}>{busy ? '…' : t[3]}</button>
       {error && <p role="alert">{error}</p>}
     </div>
