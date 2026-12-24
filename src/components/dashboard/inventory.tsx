@@ -12,6 +12,8 @@ import { getDictionary } from '@/i18n';
 import type { Locale } from '@/i18n/config';
 import { formatDate, formatPrice } from '@/lib/format';
 import { routes } from '@/lib/routes';
+import { Bulk } from './community';
+import {copy} from './hub';
 import { ListingActions } from './listing-actions';
 import { labels } from './labels';
 import { discardDraft, readDrafts, type LocalDraft } from './local-drafts';
@@ -48,6 +50,7 @@ export function Inventory({listings, locale, owner, status, offline}:{
   const current = useSearchParams().get('status') ?? status;
   const section = isListingStatus(current) ? current : 'all';
   const [query, search] = useState('');
+  const [picked,pick]=useState<string[]>([]);
   const [sort, sortBy] = useState('latest');
   const [local, setLocal] = useState<LocalDraft[]>([]);
   const [failed, fail] = useState(false);
@@ -123,6 +126,7 @@ export function Inventory({listings, locale, owner, status, offline}:{
       {query ? <button className="btn-quiet" onClick={()=>search('')}>{t.clear}</button> :
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">{section==='all' ? d.emptyText : t[`${section}Hint`]}</p>}
     </div>}
+    <Bulk locale={locale} rows={matches.flatMap(m=>m.listing?[m.listing]:[])} picked={picked} pick={pick}/>
     <ul className="space-y-4">
       {matches.map(item=>{
         const row = item.listing;
@@ -135,6 +139,7 @@ export function Inventory({listings, locale, owner, status, offline}:{
           </Link>
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+              {row && <label className="flex items-center gap-2"><input className="h-5 w-5 accent-orange-500" type="checkbox" checked={picked.includes(row.id)} onChange={e=>pick(e.target.checked?[...picked,row.id]:picked.filter(x=>x!==row.id))}/>{copy[locale].select}</label>}
               <span className={'chip '+tones[item.status]}>{badges[item.status]}</span>
               {!row && <span>{t.device}</span>}
               {row && row.status==='active' && !live && <span className="text-warning">{row.moderation_status==='pending'?d.moderationPending:d.moderationRejected}</span>}

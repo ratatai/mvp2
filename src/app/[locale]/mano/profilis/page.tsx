@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AccountHeader } from '@/components/dashboard/account-header';
 import { labels } from '@/components/dashboard/labels';
 import { ShieldIcon } from '@/components/ui/icons';
+import { Closure } from '@/components/dashboard/community';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
@@ -54,6 +55,7 @@ export default async function ProfilePage({
             <p className="break-all">{user.email ?? '—'}</p>
           </div>
           <Link className="btn-ghost w-full" href={routes.passwordReset(locale)}>{t.password}</Link>
+          <Closure locale={locale}/>
         </section>
       </div>
     </div>
