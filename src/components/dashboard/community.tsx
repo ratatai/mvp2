@@ -4,7 +4,8 @@ import {useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import type {Locale} from '@/i18n/config';
 import {routes} from '@/lib/routes';
-import {copy,hub,money,type Entry,type Product,type Shop,type Message,type Overview} from './hub';
+import {copy,hub,money,type Product,type Shop,type Message,type Overview} from './hub';
+import { Wallet, type WalletData } from './wallet';
 
 type Props={locale:Locale};
 const tabs=['favorites','inbox','alerts','stats','wallet','trash'] as const;
@@ -75,7 +76,7 @@ export function Closure({locale}:Props){
  })}>{closing?t.cancel:t.close}</button>{error&&<p role="alert">{t.error}</p>}</div>
 }
 
-type Data={favorites:Product[];wallet:{balance:number;entries:Entry[]};inbox:Message[]};
+type Data={favorites:Product[];wallet:WalletData;inbox:Message[]};
 export function Panel({locale,tab}:{locale:Locale;tab:'wallet'|'favorites'|'inbox'|'alerts'}){
  const t=copy[locale],router=useRouter(),{busy,error,run}=useTask();
  const [data,set]=useState<Partial<Data>>({}),[failed,fail]=useState(false),[thread,select]=useState(''),[version,bump]=useState(0);
@@ -103,10 +104,7 @@ export function Panel({locale,tab}:{locale:Locale;tab:'wallet'|'favorites'|'inbo
  <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl">{t[tab]}</h2><button className="btn-quiet text-sm" disabled={busy} onClick={refresh}>↻ {t.refresh}</button></div>
  {(error||failed)&&<p role="alert">{t.error}</p>}
  {!data[op]&&!failed&&<p role="status">…</p>}
- {data.wallet&&<>
- <div className="rounded-xl border border-brand/30 bg-brand/10 p-5"><p>{t.balance}</p><strong className="my-2 block text-3xl tabular-nums">{money(locale,data.wallet.balance)}</strong><p className="text-sm text-ink-muted">{t.disabled}</p></div>
- <h3>{t.history}</h3>{!data.wallet.entries.length&&empty}
- {data.wallet.entries.map(e=><div key={e.id} className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><span>{stamp(e.date)} · {e.reason}</span><strong>{money(locale,e.amount)}</strong></div>)}</>}
+ {data.wallet&&<Wallet {...data.wallet} locale={locale}/>}
  {data.favorites&&(!data.favorites.length?empty:data.favorites.map(row=><div className="border-t border-line" key={row.item}><ProductLink row={row} locale={locale}/><button className="btn-quiet text-sm" disabled={busy} onClick={()=>run(async()=>{await hub('forget',{item:row.item});refresh()})}>{t.forget}</button></div>))}
  {data.inbox&&(!first?(!groups.length?empty:groups.map(m=>{
  const pending=messages.filter(x=>key(x)===key(m)&&unread(x));
