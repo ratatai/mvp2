@@ -257,7 +257,7 @@ describe('fetchPublicListings visibility scoping', () => {
 /* -------------------------------------------------------------------------- */
 
 describe('fetchPublicListings technical filters', () => {
-  it('ignores technical filters when no category is selected', async () => {
+  it('uses only the shared size fields when no category is selected', async () => {
     const fake = install({ responses: { listings: [{ data: [], count: 0 }] } });
 
     await fetchPublicListings(
@@ -280,7 +280,10 @@ describe('fetchPublicListings technical filters', () => {
     );
 
     const query = fake.onlyQueryFor('listings');
-    // Technical filters are the only thing that reaches `.filter()`.
+    expect(callsOf(query, 'or').map((call) => call.args[0])).toEqual([
+      'and(specs->width.eq.205,specs->aspect_ratio.eq.55,specs->diameter.eq.16),' +
+      'and(specs->tire->width.eq.205,specs->tire->aspect_ratio.eq.55,specs->tire->diameter.eq.16)',
+    ]);
     expect(filterTriples(query)).toHaveLength(0);
     // …and no spec column sneaks in through ilike either.
     for (const call of callsOf(query, 'ilike')) {
