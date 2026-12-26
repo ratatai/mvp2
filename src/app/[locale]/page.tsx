@@ -1,9 +1,10 @@
+import { SizeFields } from '@/components/catalog/size-fields';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ListingGrid } from '@/components/listing/listing-grid';
-import { EmptyState, SectionTitle } from '@/components/ui/states';
+import { ErrorState, EmptyState, SectionTitle } from '@/components/ui/states';
 import {
   ArrowRightIcon,
   SearchIcon,
@@ -14,6 +15,7 @@ import {
 import { LISTING_CATEGORIES } from '@/domain/canonical';
 import { DEFAULT_FILTERS } from '@/domain/filters';
 import { getDictionary } from '@/i18n';
+import { SITE } from '@/lib/site';
 import { LOCALES, isLocale } from '@/i18n/config';
 import { getSiteUrl } from '@/lib/env';
 import { fetchPublicListings } from '@/lib/repositories/listings';
@@ -37,6 +39,7 @@ export async function generateMetadata({
       languages: Object.fromEntries(LOCALES.map((item) => [item, `/${item}`])),
     },
     openGraph: {
+      images: [SITE.logo],
       title: `${dict.common.siteName} — ${dict.common.tagline}`,
       description: dict.home.heroSubtitle,
       url: `${getSiteUrl()}/${locale}`,
@@ -93,8 +96,9 @@ export default async function HomePage({
               action={routes.catalog(locale)}
               method="get"
               role="search"
-              className="mt-7 flex flex-col gap-2.5 sm:flex-row"
+              className="mt-7 grid gap-3 sm:grid-cols-[1fr_auto]"
             >
+              <div className="sm:col-span-2"><SizeFields dict={dict} /></div>
               <label htmlFor="hero-search" className="sr-only">
                 {dict.filters.searchLabel}
               </label>
@@ -103,7 +107,7 @@ export default async function HomePage({
                 name="q"
                 type="search"
                 className="field flex-1"
-                placeholder={dict.home.heroSearchPlaceholder}
+                placeholder={dict.filters.searchPlaceholder}
               />
               <button type="submit" className="btn-primary sm:w-auto">
                 <SearchIcon width={18} height={18} />
@@ -159,7 +163,10 @@ export default async function HomePage({
           }
         />
 
-        {latest.length === 0 ? (
+        {!result.ok ? (
+          <ErrorState title={dict.errors.genericTitle} text={dict.catalog.loadError}
+            action={{href:routes.catalog(locale),label:dict.common.retry}} />
+        ) : latest.length === 0 ? (
           <EmptyState
             title={dict.home.emptyTitle}
             text={dict.home.emptyText}

@@ -117,7 +117,12 @@
     "reset": "Išvalyti",
     "applied": "Pritaikyta filtrų: {count}",
     "tireSection": "Padangų parametrai",
-    "rimSection": "Ratlankių parametrai"
+    "rimSection": "Ratlankių parametrai",
+    "wheelTireSection": "Padanga",
+    "wheelRimSection": "Ratlankis",
+    "diameterWheelHint": "Bendras padangos ir ratlankio skersmuo",
+    "boltCountHint": "Nebūtina, jei nurodėte PCD",
+    "moreFilters": "Daugiau filtrų"
   },
   "category": {
     "padangos": "Padangos",
@@ -211,6 +216,8 @@
     "gallery": "Nuotraukų galerija",
     "previousImage": "Ankstesnė nuotrauka",
     "nextImage": "Kita nuotrauka",
+    "zoomIn": "Padidinti nuotrauką",
+    "zoomOut": "Sumažinti nuotrauką",
     "notFoundTitle": "Skelbimas nerastas",
     "notFoundText": "Skelbimas galėjo būti pašalintas arba jau parduotas.",
     "backToCatalog": "Grįžti į skelbimus",
