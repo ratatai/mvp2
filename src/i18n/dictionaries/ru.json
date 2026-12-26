@@ -117,7 +117,12 @@
     "reset": "Очистить",
     "applied": "Применено фильтров: {count}",
     "tireSection": "Параметры шин",
-    "rimSection": "Параметры дисков"
+    "rimSection": "Параметры дисков",
+    "wheelTireSection": "Шина",
+    "wheelRimSection": "Диск",
+    "diameterWheelHint": "Общий диаметр шины и диска",
+    "boltCountHint": "Не обязательно, если указан PCD",
+    "moreFilters": "Другие фильтры"
   },
   "category": {
     "padangos": "Шины",
@@ -211,6 +216,8 @@
     "gallery": "Галерея фотографий",
     "previousImage": "Предыдущее фото",
     "nextImage": "Следующее фото",
+    "zoomIn": "Увеличить фото",
+    "zoomOut": "Уменьшить фото",
     "notFoundTitle": "Объявление не найдено",
     "notFoundText": "Объявление могло быть удалено или товар уже продан.",
     "backToCatalog": "Вернуться к объявлениям",
