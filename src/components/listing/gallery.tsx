@@ -129,7 +129,7 @@ export function Gallery({
       </div>
 
       {images.length > 1 && (
-        <ul className="flex gap-2 overflow-x-auto pb-1">
+        <ul className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
           {images.map((image, position) => (
             <li key={image.id} className="flex-none">
               <button
