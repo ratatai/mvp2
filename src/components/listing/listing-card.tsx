@@ -18,11 +18,13 @@ import { listingCardSummary } from '@/lib/spec-display';
  */
 export function ListingCard({
   listing,
+  catalogQuery = '',
   dict,
   locale,
   priority = false,
 }: {
   listing: Listing;
+  catalogQuery?: string;
   dict: Dictionary;
   locale: Locale;
   priority?: boolean;
@@ -34,7 +36,7 @@ export function ListingCard({
   return (
     <article className="card group overflow-hidden hover:border-line-strong hover:bg-card-hover">
       <Link
-        href={routes.listing(locale, listing.slug)}
+        href={`${routes.listing(locale, listing.slug)}${catalogQuery}`}
         className="flex h-full flex-col focus-visible:ring-2 focus-visible:ring-brand"
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-bg-alt">
