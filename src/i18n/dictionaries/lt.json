@@ -195,6 +195,8 @@
     "notSpecified": "Nenurodyta"
   },
   "listing": {
+    "priceForOne": "už 1 vnt.",
+    "priceBasisUnspecified": "Ar kaina už vienetą, ar už visą kiekį? Patikslinkite su pardavėju.",
     "price": "Kaina",
     "quantity": "Kiekis",
     "city": "Miestas",
