@@ -41,7 +41,12 @@ function ProductLink({locale,row}:{locale:Locale;row:Product}){
  <span className="min-w-0">{row.title} {row.city}</span><strong>{money(locale,Math.round(row.price*100))}</strong></Link>:<p>{copy[locale].unavailable}</p>
 }
 
-export function ListingTools({locale,item,slug}:{locale:Locale;item:string;slug:string}){
+export function ListingTools({ locale, item, slug, hasPublicPhone }: {
+ locale: Locale;
+ item: string;
+ slug: string;
+ hasPublicPhone: boolean;
+}){
  const t=copy[locale],{busy,error,run}=useTask();
  const [view,set]=useState<{mine:boolean;saved:boolean}|null>(),[shop,show]=useState<Shop>(),[open,toggle]=useState(false),[sent,done]=useState(false);
  useEffect(()=>{
@@ -54,7 +59,7 @@ export function ListingTools({locale,item,slug}:{locale:Locale;item:string;slug:
   return ()=>{alive=false};
  },[item]);
  return <section className="card mt-4 space-y-3 p-4 text-sm">
- {view===null && <Link className="btn-primary w-full" href={routes.login(locale)+'?next='+encodeURIComponent(routes.listing(locale,slug))}>{t.login}</Link>}
+ {view===null && <Link className={hasPublicPhone ? 'btn-ghost w-full' : 'btn-primary w-full'} href={routes.login(locale)+'?next='+encodeURIComponent(routes.listing(locale,slug))}>{t.login}</Link>}
  {view && <button className="btn-ghost w-full" aria-pressed={view.saved} disabled={busy} onClick={()=>run(async()=>{await hub(view.saved?'forget':'save',{item});set({...view,saved:!view.saved})})}>{view.saved?'♥':'♡'} {view.saved?t.forget:t.save}</button>}
  {view && !view.mine && <>
  <button className="btn-primary w-full" aria-expanded={open} onClick={()=>toggle(!open)}>{t.write}</button>

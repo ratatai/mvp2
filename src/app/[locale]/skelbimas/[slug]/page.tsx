@@ -203,12 +203,18 @@ export default async function ListingPage({
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <SellerContact locale={locale}
+          <SellerContact
             seller={seller}
             dict={dict}
             shareTitle={listing.title}
           />
-          <ListingTools key={listing.id} item={listing.id} slug={listing.slug} locale={locale}/>
+          <ListingTools
+            key={listing.id}
+            item={listing.id}
+            slug={listing.slug}
+            locale={locale}
+            hasPublicPhone={seller.phone !== null}
+          />
         </aside>
       </div>
     </div>
