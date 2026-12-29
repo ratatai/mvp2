@@ -89,7 +89,7 @@ export default async function ListingPage({
     name: listing.title,
     description: listing.description,
     ...(image === null ? {} : { image: [image.public_url] }),
-    offers: {
+    ...(listing.quantity === 1 && { offers: {
       '@type': 'Offer',
       price: listing.price,
       priceCurrency: listing.currency,
@@ -99,7 +99,7 @@ export default async function ListingPage({
           : 'https://schema.org/UsedCondition',
       availability: 'https://schema.org/InStock',
       url: `${getSiteUrl()}/${locale}/skelbimas/${listing.slug}`,
-    },
+    } }),
   };
 
   return (
@@ -118,8 +118,8 @@ export default async function ListingPage({
         {dict.listing.backToCatalog}
       </Link>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
-        <div className="space-y-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
+        <div className="min-w-0 space-y-8">
           <Gallery images={listing.images} title={listing.title} dict={dict} />
 
           <header>
@@ -128,6 +128,9 @@ export default async function ListingPage({
 
             <p className="mt-4 font-display text-3xl font-extrabold">
               {formatPrice(listing.price, locale)}
+            </p>
+            <p className="mt-1 text-sm text-ink-muted">
+              {listing.quantity === 1 ? dict.listing.priceForOne : dict.listing.priceBasisUnspecified}
             </p>
 
             <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">

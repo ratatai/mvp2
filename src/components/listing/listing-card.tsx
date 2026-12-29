@@ -81,9 +81,14 @@ export function ListingCard({
             </ul>
           )}
 
-          <p className="mt-auto font-display text-xl font-extrabold text-ink">
-            {formatPrice(listing.price, locale)}
-          </p>
+          <div className="mt-auto">
+            <p className="font-display text-xl font-extrabold text-ink">
+              {formatPrice(listing.price, locale)}
+            </p>
+            <p className="text-xs text-ink-muted">
+              {listing.quantity === 1 ? dict.listing.priceForOne : dict.listing.priceBasisUnspecified}
+            </p>
+          </div>
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
             <span>{dict.condition[listing.condition]}</span>
