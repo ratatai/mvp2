@@ -40,7 +40,7 @@ export function SellerContact({
   const whatsapp = phone === null ? null : toWhatsAppHref(phone);
 
   async function share() {
-    const url = window.location.href;
+    const url = window.location.origin + window.location.pathname;
 
     if (typeof navigator.share === 'function') {
       try {

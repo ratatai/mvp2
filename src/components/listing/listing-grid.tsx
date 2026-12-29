@@ -8,10 +8,12 @@ import type { Locale } from '@/i18n/config';
 
 export function ListingGrid({
   listings,
+  catalogQuery,
   dict,
   locale,
 }: {
   listings: readonly Listing[];
+  catalogQuery?: string;
   dict: Dictionary;
   locale: Locale;
 }) {
@@ -22,6 +24,7 @@ export function ListingGrid({
           {/* The first row is above the fold on most screens. */}
           <ListingCard
             listing={listing}
+            catalogQuery={catalogQuery}
             dict={dict}
             locale={locale}
             priority={index < 4}
