@@ -387,9 +387,18 @@ test.describe('seller lifecycle', () => {
     await test.step('the dashboard counts the new listings', async () => {
       await page.goto(routes.dashboard('lt'));
 
-      // Two listings are still live, one has been sold.
-      await expect(page.getByText(UI.statusActive)).toBeVisible();
-      await expect(page.getByText(UI.statusSold)).toBeVisible();
+      // Check the status of each listing created by this run.
+      const expectedStatuses = [
+        [tireTitle, UI.statusSold],
+        [rimTitle, UI.statusActive],
+        [wheelTitle, UI.statusActive],
+      ] as const;
+      for (const [title, status] of expectedStatuses) {
+        const card = page.getByRole('listitem').filter({
+          has: page.getByRole('heading', { name: title, exact: true }),
+        });
+        await expect(card.getByText(status, { exact: true })).toBeVisible();
+      }
 
       await page.goto(routes.myListings('lt'));
       await expect(
