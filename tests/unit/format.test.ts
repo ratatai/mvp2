@@ -60,6 +60,11 @@ describe('formatNumber', () => {
 });
 
 describe('formatMeasure', () => {
+  it('localizes a millimetre measurement in Russian and Lithuanian', () => {
+    expect(normalize(formatMeasure(7.5, 'mm', 'ru'))).toBe('7,5 мм');
+    expect(normalize(formatMeasure(7.5, 'mm', 'lt'))).toBe('7,5 mm');
+  });
+
   it('appends the unit after the localized number', () => {
     expect(normalize(formatMeasure(7.5, 'mm', 'en'))).toBe('7.5 mm');
   });

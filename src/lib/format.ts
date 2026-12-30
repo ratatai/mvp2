@@ -74,7 +74,8 @@ export function formatMeasure(
   unit: string,
   locale: Locale
 ): string {
-  return `${formatNumber(value, locale)} ${unit}`;
+  const label = unit === 'mm' && locale === 'ru' ? 'мм' : unit;
+  return `${formatNumber(value, locale)} ${label}`;
 }
 
 /**
