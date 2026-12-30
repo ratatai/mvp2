@@ -23,7 +23,7 @@ concurrency:
 
 env:
   # Reviewed head of PR #8 (feature/category-first-search).
-  APP_SHA: 6d0123b8be4ac1ff27941880d25557f1746e1322
+  APP_SHA: 6d49ff3ab7e417e5fd5140edeff34732476d8ac1
   # Official v2.120.0 (2026-10-06); source accepts PG17 and this config.
   SUPABASE_CLI_VERSION: '2.120.0'
   # Pin legacy Docker backend: container IDs and status -o env below depend on it.
