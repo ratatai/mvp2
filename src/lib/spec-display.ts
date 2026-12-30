@@ -203,6 +203,9 @@ export function listingCardSummary(
         formatTireSize(specs.tire),
         specs.rim.pcd,
         dict.season[specs.tire.season],
+        specs.tire.tread_depth === undefined
+          ? null
+          : formatMeasure(specs.tire.tread_depth, 'mm', locale),
       ]);
     }
   }
