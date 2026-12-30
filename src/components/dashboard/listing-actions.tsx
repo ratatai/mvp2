@@ -5,9 +5,12 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 
 import {
   changeStatusAction,
-  deleteListingAction,
+
 } from '@/app/actions/listings';
 import type { ListingStatus } from '@/domain/canonical';
+import {copy,hub} from './hub';
+import { labels } from './labels';
+import type { Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n';
 
 /**
@@ -15,10 +18,12 @@ import type { Dictionary } from '@/i18n';
  * confirmation dialog can be dismissed with Escape.
  */
 export function ListingActions({
+  locale,
   listingId,
   status,
   dict,
 }: {
+  locale: Locale;
   listingId: string;
   status: ListingStatus;
   dict: Dictionary;
@@ -42,6 +47,7 @@ export function ListingActions({
   }, [confirming]);
 
   function changeStatus(next: ListingStatus) {
+    if (next === 'active' && !window.confirm(labels[locale].confirm)) return;
     setError(null);
     startTransition(async () => {
       const result = await changeStatusAction(listingId, next);
@@ -56,8 +62,8 @@ export function ListingActions({
   function remove() {
     setError(null);
     startTransition(async () => {
-      const result = await deleteListingAction(listingId);
-      if (!result.ok) {
+      const result = await hub('trash',{ids:[listingId]}).catch(()=>false);
+      if (!result) {
         setError(dict.dashboard.actionFailed);
         return;
       }
@@ -68,7 +74,7 @@ export function ListingActions({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="contents">
         {status === 'active' && (
           <button
             type="button"
@@ -80,7 +86,7 @@ export function ListingActions({
           </button>
         )}
 
-        {(status === 'sold' || status === 'archived' || status === 'draft') && (
+        {(status === 'sold' || status === 'archived') && (
           <button
             type="button"
             onClick={() => changeStatus('active')}
@@ -89,6 +95,11 @@ export function ListingActions({
           >
             {dict.dashboard.reactivate}
           </button>
+        )}
+
+        {status === 'archived' && (
+          <button type="button" onClick={() => changeStatus('draft')} disabled={pending}
+            className="btn-ghost px-3 py-2 text-sm">{labels[locale].toDraft}</button>
         )}
 
         {status !== 'archived' && (
@@ -108,7 +119,7 @@ export function ListingActions({
           disabled={pending}
           className="btn-quiet px-3 py-2 text-sm text-brand"
         >
-          {dict.common.delete}
+          {copy[locale].move}
         </button>
       </div>
 
@@ -127,10 +138,10 @@ export function ListingActions({
         >
           <div className="card w-full max-w-sm p-6">
             <h2 id={`confirm-${listingId}`} className="text-lg">
-              {dict.dashboard.deleteConfirmTitle}
+              {copy[locale].move}
             </h2>
             <p className="mt-2 text-sm text-ink-muted">
-              {dict.dashboard.deleteConfirmText}
+              {copy[locale].explain}
             </p>
             <div className="mt-5 flex gap-2">
               <button
@@ -148,7 +159,7 @@ export function ListingActions({
                 className="btn-primary flex-1"
                 disabled={pending}
               >
-                {dict.dashboard.deleteConfirm}
+                {copy[locale].move}
               </button>
             </div>
           </div>

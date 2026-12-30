@@ -58,11 +58,15 @@ export function ImageUploader({
   listingId,
   userId,
   initialImages,
+  pending,
+  onBusy,
   dict,
   onChange,
 }: {
   listingId: string;
   userId: string;
+  pending?: { files: File[]; label: string };
+  onBusy?: (busy: boolean) => void;
   initialImages: readonly UploaderImage[];
   dict: Dictionary;
   onChange?: (images: readonly UploaderImage[]) => void;
@@ -83,7 +87,7 @@ export function ImageUploader({
   );
 
   const handleFiles = useCallback(
-    async (files: FileList | null) => {
+    async (files: FileList | File[] | null) => {
       if (files === null || files.length === 0) return;
       // Guard against a second click while the first upload is in flight.
       if (uploading) return;
@@ -109,6 +113,7 @@ export function ImageUploader({
       }
 
       setUploading(true);
+      onBusy?.(true);
 
       const supabase = createSupabaseBrowserClient();
       const uploaded: { storagePath: string; publicUrl: string }[] = [];
@@ -155,10 +160,11 @@ export function ImageUploader({
         setError(dict.form.photosUploadFailed);
       } finally {
         setUploading(false);
+        onBusy?.(false);
         if (inputRef.current !== null) inputRef.current.value = '';
       }
     },
-    [dict, images, listingId, publish, uploading, userId]
+    [dict, images, onBusy, listingId, publish, uploading, userId]
   );
 
   function remove(imageId: string) {
@@ -234,7 +240,9 @@ export function ImageUploader({
 
   return (
     <div className="space-y-4">
-      <div
+      {pending && <button type="button" className="btn-primary" disabled={uploading}
+        onClick={() => void handleFiles(pending.files)}>{pending.label} ({pending.files.length})</button>}
+      <div hidden={Boolean(pending)}
         onDragOver={(event) => {
           event.preventDefault();
           setDragOver(true);

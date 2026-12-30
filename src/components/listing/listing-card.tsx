@@ -18,11 +18,13 @@ import { listingCardSummary } from '@/lib/spec-display';
  */
 export function ListingCard({
   listing,
+  catalogQuery = '',
   dict,
   locale,
   priority = false,
 }: {
   listing: Listing;
+  catalogQuery?: string;
   dict: Dictionary;
   locale: Locale;
   priority?: boolean;
@@ -34,7 +36,7 @@ export function ListingCard({
   return (
     <article className="card group overflow-hidden hover:border-line-strong hover:bg-card-hover">
       <Link
-        href={routes.listing(locale, listing.slug)}
+        href={`${routes.listing(locale, listing.slug)}${catalogQuery}`}
         className="flex h-full flex-col focus-visible:ring-2 focus-visible:ring-brand"
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-bg-alt">
@@ -81,9 +83,14 @@ export function ListingCard({
             </ul>
           )}
 
-          <p className="mt-auto font-display text-xl font-extrabold text-ink">
-            {formatPrice(listing.price, locale)}
-          </p>
+          <div className="mt-auto">
+            <p className="font-display text-xl font-extrabold text-ink">
+              {formatPrice(listing.price, locale)}
+            </p>
+            <p className="text-xs text-ink-muted">
+              {listing.quantity === 1 ? dict.listing.priceForOne : dict.listing.priceBasisUnspecified}
+            </p>
+          </div>
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
             <span>{dict.condition[listing.condition]}</span>

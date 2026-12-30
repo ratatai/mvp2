@@ -245,9 +245,23 @@ export async function fetchPublicListings(
     }
   }
 
-  // Technical filters only make sense inside a category, and that is also the
-  // only place the UI offers them.
-  if (category !== undefined) {
+  if (category === undefined) {
+    // The home and all-category forms share three numeric fields. Match
+    // all supplied dimensions on one tyre. A diameter alone also fits rims.
+    const size = [
+      ['width', filters.width],
+      ['aspect_ratio', filters.aspectRatio],
+      ['diameter', filters.diameter],
+    ] as const;
+    const dimensions = size.filter(([, value]) => Number.isInteger(value));
+    if (dimensions.length) {
+      const match = (prefix: string) => {
+        const terms = dimensions.map(([key, value]) => `${prefix}->${key}.eq.${value}`);
+        return terms.length === 1 ? terms[0] : `and(${terms.join(',')})`;
+      };
+      query = query.or(`${match('specs')},${match('specs->tire')}`);
+    }
+  } else {
     const exact: ReadonlyArray<readonly [SpecField, number | string | undefined]> = [
       ['width', filters.width],
       ['aspect_ratio', filters.aspectRatio],

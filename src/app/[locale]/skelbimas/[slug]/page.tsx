@@ -2,17 +2,25 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { ListingTools } from '@/components/dashboard/community';
 import { Gallery } from '@/components/listing/gallery';
 import { SellerContact } from '@/components/listing/seller-contact';
 import { ArrowLeftIcon } from '@/components/ui/icons';
 import { primaryImageOf } from '@/domain/listing.mapper';
 import { getDictionary } from '@/i18n';
+import { SITE } from '@/lib/site';
 import { LOCALES, isLocale } from '@/i18n/config';
 import { getSiteUrl } from '@/lib/env';
 import { formatDate, formatPrice } from '@/lib/format';
 import { fetchListingBySlug } from '@/lib/repositories/listings';
-import { routes } from '@/lib/routes';
+import { listingCatalogHref } from '@/lib/catalog-navigation';
 import { listingSpecGroups } from '@/lib/spec-display';
+
+// A transient failure (config, client or database) must not be reported as a
+// missing listing. The message is fixed and generic; nothing from the
+// repository is echoed. Every other error code stays indistinguishable from
+// an absent listing.
+const LISTING_UNAVAILABLE = 'listing_unavailable';
 
 export async function generateMetadata({
   params,
@@ -24,6 +32,7 @@ export async function generateMetadata({
 
   const result = await fetchListingBySlug(slug);
   if (!result.ok) {
+    if (result.error === 'unavailable') throw new Error(LISTING_UNAVAILABLE);
     const dict = getDictionary(locale);
     return { title: dict.listing.notFoundTitle, robots: { index: false } };
   }
@@ -48,21 +57,26 @@ export async function generateMetadata({
       title: `${listing.title} — ${dict.common.siteName}`,
       description,
       url: `${getSiteUrl()}/${locale}/skelbimas/${slug}`,
-      images: image === null ? undefined : [{ url: image.public_url }],
+      images: image === null ? [SITE.logo] : [{ url: image.public_url }],
     },
   };
 }
 
 export default async function ListingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
 
   const result = await fetchListingBySlug(slug);
-  if (!result.ok) notFound();
+  if (!result.ok) {
+    if (result.error === 'unavailable') throw new Error(LISTING_UNAVAILABLE);
+    notFound();
+  }
 
   const { listing, seller } = result.data;
   const dict = getDictionary(locale);
@@ -77,7 +91,7 @@ export default async function ListingPage({
     name: listing.title,
     description: listing.description,
     ...(image === null ? {} : { image: [image.public_url] }),
-    offers: {
+    ...(listing.quantity === 1 && { offers: {
       '@type': 'Offer',
       price: listing.price,
       priceCurrency: listing.currency,
@@ -87,27 +101,27 @@ export default async function ListingPage({
           : 'https://schema.org/UsedCondition',
       availability: 'https://schema.org/InStock',
       url: `${getSiteUrl()}/${locale}/skelbimas/${listing.slug}`,
-    },
+    } }),
   };
 
   return (
     <div className="shell py-6 sm:py-10">
       <script
         type="application/ld+json"
-        // The payload is built from validated data, never from raw user HTML.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        // User text can contain </script>; escape HTML delimiters inside JSON.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
       <Link
-        href={routes.category(locale, listing.category)}
+        href={listingCatalogHref(locale, listing.category, await searchParams)}
         className="btn-quiet mb-4 -ml-3 text-sm"
       >
         <ArrowLeftIcon width={18} height={18} />
         {dict.listing.backToCatalog}
       </Link>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
-        <div className="space-y-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
+        <div className="min-w-0 space-y-8">
           <Gallery images={listing.images} title={listing.title} dict={dict} />
 
           <header>
@@ -116,6 +130,9 @@ export default async function ListingPage({
 
             <p className="mt-4 font-display text-3xl font-extrabold">
               {formatPrice(listing.price, locale)}
+            </p>
+            <p className="mt-1 text-sm text-ink-muted">
+              {listing.quantity === 1 ? dict.listing.priceForOne : dict.listing.priceBasisUnspecified}
             </p>
 
             <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
@@ -192,6 +209,13 @@ export default async function ListingPage({
             seller={seller}
             dict={dict}
             shareTitle={listing.title}
+          />
+          <ListingTools
+            key={listing.id}
+            item={listing.id}
+            slug={listing.slug}
+            locale={locale}
+            hasPublicPhone={seller.phone !== null}
           />
         </aside>
       </div>

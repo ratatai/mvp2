@@ -1,0 +1,50 @@
+export const labels = {
+  ru: {
+    all:'Все', active:'Активные', draft:'Черновики', sold:'Проданные', archived:'Архив',
+    settings:'Настройки аккаунта', access:'Вход и безопасность', password:'Изменить пароль',
+    search:'Название, размер, город', latest:'Недавно изменённые', oldest:'Сначала старые',
+    low:'Сначала дешевле', high:'Сначала дороже', order:'Сортировка', updated:'Изменено',
+    empty:'В этом разделе пока пусто', noMatch:'Ничего не найдено', clear:'Сбросить поиск',
+    resume:'Продолжить', toDraft:'В черновики', device:'Только в этом браузере',
+    local:'Сохранить на устройстве', localHint:'Незаполненный черновик сохранится только в этом браузере, без фотографий.',
+    localError:'Не удалось сохранить черновик в браузере. Проверь доступ к хранилищу.',
+    missing:'Черновик недоступен в этом браузере.', remove:'Удалить черновик с этого устройства?',
+    hint:'Управляй объявлениями, контактами и доступом к аккаунту.', public:'Профиль продавца',
+    email:'Почта для входа', draftHint:'Продолжи заполнение или создай новое объявление. Черновики видны только тебе.',
+    archivedHint:'Сюда попадают снятые с публикации объявления. Их можно вернуть в продажу.',
+    soldHint:'Здесь будут товары, которые ты отметишь как проданные.', activeHint:'Здесь будут твои опубликованные объявления.',
+    count:'Найдено', filters:'Разделы объявлений', phone:'Видимость телефона и контакты', confirm:'Подтвердить публикацию?'
+  },
+  lt: {
+    all:'Visi', active:'Aktyvūs', draft:'Juodraščiai', sold:'Parduoti', archived:'Archyvas',
+    settings:'Paskyros nustatymai', access:'Prisijungimas ir sauga', password:'Keisti slaptažodį',
+    search:'Pavadinimas, dydis arba miestas', latest:'Neseniai keisti', oldest:'Seniausi pirmiau',
+    low:'Pigiausi pirmiau', high:'Brangiausi pirmiau', order:'Rikiavimas', updated:'Atnaujinta',
+    empty:'Ši skiltis dar tuščia', noMatch:'Nieko nerasta', clear:'Išvalyti paiešką',
+    resume:'Tęsti', toDraft:'Į juodraščius', device:'Tik šioje naršyklėje',
+    local:'Išsaugoti įrenginyje', localHint:'Nebaigtas juodraštis bus išsaugotas tik šioje naršyklėje, be nuotraukų.',
+    localError:'Nepavyko išsaugoti juodraščio. Patikrink naršyklės saugyklą.',
+    missing:'Šioje naršyklėje juodraštis nepasiekiamas.', remove:'Pašalinti juodraštį iš šio įrenginio?',
+    hint:'Tvarkyk skelbimus, kontaktus ir paskyros prieigą.', public:'Pardavėjo profilis',
+    email:'Prisijungimo el. paštas', draftHint:'Tęsk pildymą arba kurk naują skelbimą. Juodraščius matai tik tu.',
+    archivedHint:'Čia rasi išimtus skelbimus. Gali juos vėl paskelbti.',
+    soldHint:'Čia matysi parduotomis pažymėtas prekes.', activeHint:'Čia matysi paskelbtus skelbimus.',
+    count:'Rasta', filters:'Skelbimų skiltys', phone:'Telefono matomumas ir kontaktai', confirm:'Patvirtinti paskelbimą?'
+  },
+  en: {
+    all:'All', active:'Active', draft:'Drafts', sold:'Sold', archived:'Archive',
+    settings:'Account settings', access:'Sign-in and security', password:'Change password',
+    search:'Title, size or city', latest:'Recently updated', oldest:'Oldest first',
+    low:'Lowest price', high:'Highest price', order:'Sort', updated:'Updated',
+    empty:'This section is empty', noMatch:'No matches', clear:'Clear search',
+    resume:'Continue', toDraft:'Move to drafts', device:'This browser only',
+    local:'Save on device', localHint:'Incomplete drafts are saved in this browser only, without photos.',
+    localError:'Could not save your draft. Check browser storage.',
+    missing:'Draft unavailable in this browser.', remove:'Delete this draft from this device?',
+    hint:'Manage your listings, contact details and account access.', public:'Seller profile',
+    email:'Sign-in email', draftHint:'Continue editing or create a listing. Only you can see your drafts.',
+    archivedHint:'Listings taken off sale appear here. You can publish them again.',
+    soldHint:'Items you mark as sold will appear here.', activeHint:'Your published listings will appear here.',
+    count:'Found', filters:'Listing sections', phone:'Phone visibility and contact details', confirm:'Confirm publication?'
+  }
+};

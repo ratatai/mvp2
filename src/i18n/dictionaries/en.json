@@ -117,7 +117,12 @@
     "reset": "Clear",
     "applied": "Filters applied: {count}",
     "tireSection": "Tyre specs",
-    "rimSection": "Rim specs"
+    "rimSection": "Rim specs",
+    "wheelTireSection": "Tyre",
+    "wheelRimSection": "Rim",
+    "diameterWheelHint": "Shared tyre and rim diameter",
+    "boltCountHint": "Not needed if PCD is set",
+    "moreFilters": "More filters"
   },
   "category": {
     "padangos": "Tyres",
@@ -190,6 +195,8 @@
     "notSpecified": "Not specified"
   },
   "listing": {
+    "priceForOne": "for 1 item",
+    "priceBasisUnspecified": "Ask the seller whether the price is per item or for all items.",
     "price": "Price",
     "quantity": "Quantity",
     "city": "City",
@@ -211,6 +218,8 @@
     "gallery": "Photo gallery",
     "previousImage": "Previous photo",
     "nextImage": "Next photo",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
     "notFoundTitle": "Listing not found",
     "notFoundText": "The listing may have been removed or already sold.",
     "backToCatalog": "Back to listings",

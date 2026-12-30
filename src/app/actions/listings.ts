@@ -26,7 +26,7 @@ import {
 } from '@/lib/repositories/images';
 import {
   createListing,
-  deleteListing,
+
   setListingStatus,
   updateListing,
   type RepoError,
@@ -79,6 +79,7 @@ export async function createDraftAction(
 
   if (!result.ok) return { ok: false, error: result.error };
 
+  revalidatePath('/[locale]/mano', 'page');
   revalidatePath('/[locale]/mano/skelbimai', 'page');
 
   return { ok: true, data: result.data };
@@ -99,6 +100,7 @@ export async function updateListingAction(
   const result = await updateListing(id, user.id, parsed.draft as ListingDraft);
   if (!result.ok) return { ok: false, error: result.error };
 
+  revalidatePath('/[locale]/mano', 'page');
   revalidatePath('/[locale]/mano/skelbimai', 'page');
   revalidatePath(`/[locale]/skelbimas/${result.data.slug}`, 'page');
 
@@ -119,23 +121,7 @@ export async function changeStatusAction(
   const result = await setListingStatus(id, user.id, status as ListingStatus);
   if (!result.ok) return { ok: false, error: result.error };
 
-  revalidatePath('/[locale]/mano/skelbimai', 'page');
-  revalidatePath('/[locale]/skelbimai', 'page');
-
-  return { ok: true, data: null };
-}
-
-export async function deleteListingAction(id: string): Promise<ActionResult> {
-  const user = await getSessionUser();
-  if (user === null) return NOT_AUTHENTICATED;
-
-  const result = await deleteListing(id, user.id);
-  if (!result.ok) return { ok: false, error: result.error };
-
-  // The metadata rows are gone via cascade; remove the objects too so the
-  // bucket never keeps files that nothing references.
-  await removeStorageObjects(result.data);
-
+  revalidatePath('/[locale]/mano', 'page');
   revalidatePath('/[locale]/mano/skelbimai', 'page');
   revalidatePath('/[locale]/skelbimai', 'page');
 
