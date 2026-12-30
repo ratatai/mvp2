@@ -15,6 +15,7 @@ import { CATALOG_PAGE_SIZE } from '@/domain/listing.contract';
 import { getDictionary, interpolate } from '@/i18n';
 import type { Locale } from '@/i18n/config';
 import { fetchPublicListings } from '@/lib/repositories/listings';
+import { listingCatalogQuery } from '@/lib/catalog-navigation';
 import { routes } from '@/lib/routes';
 
 /**
@@ -118,6 +119,7 @@ export async function CatalogView({
 
               <ListingGrid
                 listings={result.data.items}
+                catalogQuery={listingCatalogQuery(filters, basePath !== routes.catalog(locale))}
                 dict={dict}
                 locale={locale}
               />

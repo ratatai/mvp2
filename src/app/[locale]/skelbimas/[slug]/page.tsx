@@ -13,7 +13,7 @@ import { LOCALES, isLocale } from '@/i18n/config';
 import { getSiteUrl } from '@/lib/env';
 import { formatDate, formatPrice } from '@/lib/format';
 import { fetchListingBySlug } from '@/lib/repositories/listings';
-import { routes } from '@/lib/routes';
+import { listingCatalogHref } from '@/lib/catalog-navigation';
 import { listingSpecGroups } from '@/lib/spec-display';
 
 // A transient failure (config, client or database) must not be reported as a
@@ -64,8 +64,10 @@ export async function generateMetadata({
 
 export default async function ListingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
@@ -111,7 +113,7 @@ export default async function ListingPage({
       />
 
       <Link
-        href={routes.category(locale, listing.category)}
+        href={listingCatalogHref(locale, listing.category, await searchParams)}
         className="btn-quiet mb-4 -ml-3 text-sm"
       >
         <ArrowLeftIcon width={18} height={18} />
@@ -203,12 +205,18 @@ export default async function ListingPage({
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <SellerContact locale={locale}
+          <SellerContact
             seller={seller}
             dict={dict}
             shareTitle={listing.title}
           />
-          <ListingTools key={listing.id} item={listing.id} slug={listing.slug} locale={locale}/>
+          <ListingTools
+            key={listing.id}
+            item={listing.id}
+            slug={listing.slug}
+            locale={locale}
+            hasPublicPhone={seller.phone !== null}
+          />
         </aside>
       </div>
     </div>
