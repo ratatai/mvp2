@@ -176,7 +176,8 @@ export function listingSpecGroups(
  */
 export function listingCardSummary(
   listing: Listing,
-  dict: Dictionary
+  dict: Dictionary,
+  locale: Locale
 ): readonly string[] {
   switch (listing.category) {
     case 'padangos': {
@@ -184,7 +185,7 @@ export function listingCardSummary(
       return compactStrings([
         formatTireSize(specs),
         dict.season[specs.season],
-        specs.tread_depth === undefined ? null : `${specs.tread_depth} mm`,
+        specs.tread_depth === undefined ? null : formatMeasure(specs.tread_depth, 'mm', locale),
       ]);
     }
     case 'ratlankiai': {
