@@ -61,6 +61,7 @@ export interface Database {
           description: string;
           condition: string;
           price: number;
+          price_basis?: 'unit' | null;
           currency: string;
           quantity: number;
           country: string;
@@ -82,6 +83,7 @@ export interface Database {
           description: string;
           condition: string;
           price: number;
+          price_basis?: 'unit' | null;
           currency?: string;
           quantity: number;
           country?: string;
@@ -97,6 +99,7 @@ export interface Database {
           description?: string;
           condition?: string;
           price?: number;
+          price_basis?: 'unit' | null;
           quantity?: number;
           city?: string;
           area?: string | null;

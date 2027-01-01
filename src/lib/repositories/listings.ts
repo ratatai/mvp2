@@ -215,6 +215,11 @@ export async function fetchPublicListings(
     query = query.ilike('city', `%${filters.city.replace(/[\\%_]/g, '\\$&')}%`);
   }
 
+  // Compare only prices with a known basis. Other listings remain browsable.
+  if (filters.priceMin !== undefined || filters.priceMax !== undefined ||
+      filters.sort === 'price_asc' || filters.sort === 'price_desc') {
+    query = query.or('quantity.eq.1,price_basis.eq.unit');
+  }
   if (filters.priceMin !== undefined) query = query.gte('price', filters.priceMin);
   if (filters.priceMax !== undefined) query = query.lte('price', filters.priceMax);
   if (filters.quantity !== undefined) query = query.gte('quantity', filters.quantity);

@@ -1,5 +1,6 @@
 'use client';
 
+import { restorePrices } from '@/domain/unit-price';
 import { sellerCopy, fillMissing } from '@/domain/seller-copy';
 import { PhotoAssistant, copy } from './photo-assistant';
 import Image from 'next/image';
@@ -79,7 +80,7 @@ export function ListingForm({
     initial?.category ?? null
   );
   const [values, setValues] = useState<FormValues>(
-    initial?.values ?? { quantity: '4', condition: 'used', city }
+    initial ? restorePrices(initial.values) : { quantity: '4', condition: 'used', city }
   );
   const [listingId, setListingId] = useState<string | null>(initial?.id ?? null);
   const [images, setImages] = useState<readonly UploaderImage[]>(
@@ -97,7 +98,7 @@ export function ListingForm({
     size: [dict.specs.width, dict.specs.aspect_ratio, dict.specs.diameter].join(' / '),
     dot: 'DOT', tread: dict.specs.tread_depth, terms: dict.form.quantity + ' / €'
   };
-  const [unit, setUnit] = useState<number>();
+
   const review = assisted && step === 1;
   const totalSteps = assisted ? 3 : 6;
   const progress = assisted ? (step === 1 ? 1 : step - 2) : step + 1;
@@ -122,8 +123,9 @@ export function ListingForm({
       const item = readDrafts(userId).find(d => d.id === localId);
       if (item) {
         setCategory(item.category);
-        setValues(item.values);
-        setStep(item.step);
+        const restoredValues = restorePrices(item.values);
+        setValues(restoredValues);
+        setStep(restoredValues.previousPrice && !restoredValues.price && item.step === 3 ? 2 : item.step);
       } else setFormError(t.missing);
     } catch { setFormError(t.missing); }
     restore(true);
@@ -137,11 +139,11 @@ export function ListingForm({
   }
 
   function set(name: string, value: string) {
-    if (name === 'price') setUnit(undefined);
+
     setValues(current => {
       const next = { ...current, [name]: value };
       if (assisted) {
-        if (name === 'quantity' && unit) next.price = value ? String(Math.round(unit * 100) * Number(value) / 100) : '';
+
         const old = generated(current);
         const fresh = generated(next);
         for (const key of ['title','description'] as const) {
@@ -285,7 +287,7 @@ export function ListingForm({
   async function saveWithoutPublishing() {
     if (partial && category) {
       try {
-        writeDraft(userId, {id:localId || crypto.randomUUID(), category, values,
+        writeDraft(userId, {id:localId || crypto.randomUUID(), category, values: { ...values, price_basis: 'unit' },
           step: step===2 || step===3 ? step : 1, updated_at:new Date().toISOString()});
         router.replace(routes.myListings(locale)+'?status=draft');
       } catch { setFormError(t.localError); }
@@ -510,11 +512,11 @@ export function ListingForm({
       )}
 
       {pilot && step === 0 && !listingId && <PhotoAssistant locale={locale} busy={busy} setBusy={setBusy}
-        ready={(files, data, perItem, disputed) => {
+        ready={(files, data, disputed) => {
           setConflicts(disputed ?? []);
           assist(true);
           setPending(files);
-          setUnit(perItem);
+
           setCategory('padangos');
           setValues({ ...data, city, ...generated({ ...data, city }) });
           setErrors({});
@@ -595,7 +597,12 @@ export function ListingForm({
               aria-invalid={errors['price'] !== undefined}
               onChange={(event) => set('price', event.target.value)}
             />
-            <p className="mt-1 text-xs text-ink-faint">{dict.form.priceHint} {unit && unit + ' ' + copy[locale][8]}</p>
+            <p className="mt-1 text-xs text-ink-faint">{dict.form.priceHint}</p>
+            {values.previousPrice && (
+              <p className="mt-2 text-sm" role="status">
+                {dict.form.previousPrice} {formatPrice(Number(values.previousPrice), locale)}
+              </p>
+            )}
             {errors['price'] !== undefined && (
               <p className="field-error" role="alert">
                 {dict.form.errorPriceRequired}
@@ -805,7 +812,7 @@ export function ListingForm({
               <p className="chip">{dict.category[category]}</p>
               <h3 className="text-xl">{values['title']}</h3>
               <p className="font-display text-2xl font-extrabold">
-                {formatPrice(Number(values['price'] ?? 0), locale)}
+                {formatPrice(Number(values['price'] ?? 0), locale)} {dict.listing.priceForOne}
               </p>
 
               <dl className="grid gap-x-6 sm:grid-cols-2">

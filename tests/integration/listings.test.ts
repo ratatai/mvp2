@@ -441,6 +441,14 @@ describe('fetchPublicListings sorting', () => {
     ]);
   });
 
+  it.each([{ priceMin: 1 }, { priceMax: 99 }, { sort: 'price_asc' as const }, { sort: 'price_desc' as const }])(
+    'does not compare ambiguous historical prices for %o', async (options) => {
+      const fake = install({ responses: { listings: [{ data: [], count: 0 }] } });
+      await fetchPublicListings(filters(options));
+      expect(firstArgOf(fake.onlyQueryFor('listings'), 'or')).toBe('quantity.eq.1,price_basis.eq.unit');
+    }
+  );
+
   it('orders by price ascending for the cheapest-first sort', async () => {
     const fake = install({ responses: { listings: [{ data: [], count: 0 }] } });
 

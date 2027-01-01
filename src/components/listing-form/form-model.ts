@@ -283,6 +283,7 @@ export function buildDraftInput(
     title: values['title'] ?? '',
     description: values['description'] ?? '',
     condition: values['condition'] ?? '',
+    price_basis: 'unit',
     price: Number.isFinite(price) ? price : Number.NaN,
     quantity: Number.isFinite(quantity) ? quantity : Number.NaN,
     city: values['city'] ?? '',
