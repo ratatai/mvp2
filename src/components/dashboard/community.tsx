@@ -6,7 +6,7 @@ import {useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import type {Locale} from '@/i18n/config';
 import {routes} from '@/lib/routes';
-import {copy,hub,money,type Entry,type Product,type Shop,type Message,type Overview} from './hub';
+import {copy,hub,type Entry,type Product,type Shop,type Message,type Overview} from './hub';
 
 type Props={locale:Locale};
 const tabs=['favorites','inbox','alerts','stats','wallet','trash'] as const;
@@ -36,9 +36,10 @@ function Composer({locale,send,busy}:{locale:Locale;send:(v:string)=>Promise<voi
  <button className="btn-primary" disabled={busy||!body.trim()}>{t.send}</button></form>
 }
 
-function ProductLink({locale,row}:{locale:Locale;row:Product}){
+export function ProductLink({locale,row}:{locale:Locale;row:Product}){
+ // Favorites and seller previews omit quantity and price_basis. Only the detail page can label the amount.
  return row.slug?<Link className="flex flex-wrap justify-between gap-2 break-words py-3 hover:underline" href={routes.listing(locale,row.slug)}>
- <span className="min-w-0">{row.title} {row.city}</span><strong>{money(locale,Math.round(row.price*100))}</strong></Link>:<p>{copy[locale].unavailable}</p>
+ <span className="min-w-0">{row.title} {row.city}</span><strong>{getDictionary(locale).form.checkPrice}</strong></Link>:<p>{copy[locale].unavailable}</p>
 }
 
 export function ListingTools({ locale, item, slug, hasPublicPhone }: {
