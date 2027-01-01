@@ -15,7 +15,17 @@ const facts = z.object({
 }).partial();
 
 export function photoDraft(raw: unknown, note: string) {
+  const conflicts = z.object({
+    conflicts: z.array(z.enum(['identity','size','dot','tread','terms'])).max(5).optional()
+  }).parse(raw).conflicts ?? [];
+  const disputed = {
+    identity: ['brand','model'], size: ['width','aspect_ratio','diameter','load_index','speed_index'],
+    dot: ['dot'], tread: ['tread_depth'], terms: ['quantity','unit_eur','total_eur']
+  } as const;
   const data = facts.parse(raw);
+  for (const group of conflicts) {
+    for (const key of disputed[group]) delete data[key];
+  }
   if (!note.trim()) {
     delete data.condition;
     delete data.quantity;
@@ -37,7 +47,11 @@ export function photoDraft(raw: unknown, note: string) {
     ? Math.round(unit_eur * 100) * data.quantity / 100 : undefined;
   const total = total_eur ?? calculated;
   if (total && (!calculated || calculated === total)) values.price = String(total);
-  return { values, unit: total_eur === undefined ? unit_eur : undefined };
+  if (calculated && total_eur && calculated !== total_eur) {
+    conflicts.push('terms');
+    delete values.quantity;
+  }
+  return { values, ...(conflicts.length ? { conflicts: [...new Set(conflicts)] } : {}), unit: total_eur === undefined ? unit_eur : undefined };
 }
 
 export function pilotAllowed(id: string) {

@@ -1,5 +1,6 @@
 'use client';
 
+import { sellerCopy, fillMissing } from '@/domain/seller-copy';
 import { PhotoAssistant, copy } from './photo-assistant';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -90,18 +91,23 @@ export function ListingForm({
 
   const [pending, setPending] = useState<File[]>([]);
   const [assisted, assist] = useState(false);
+  const [conflicts, setConflicts] = useState<string[]>([]);
+  const conflictNames: Record<string,string> = {
+    identity: dict.specs.brand + ' / ' + dict.specs.model,
+    size: [dict.specs.width, dict.specs.aspect_ratio, dict.specs.diameter].join(' / '),
+    dot: 'DOT', tread: dict.specs.tread_depth, terms: dict.form.quantity + ' / €'
+  };
   const [unit, setUnit] = useState<number>();
   const review = assisted && step === 1;
   const totalSteps = assisted ? 3 : 6;
   const progress = assisted ? (step === 1 ? 1 : step - 2) : step + 1;
 
   function generated(v: FormValues) {
-    const size = v.width && v.aspect_ratio && v.diameter ? v.width + '/' + v.aspect_ratio + ' R' + v.diameter : '';
-    const title = [v.brand, v.model, size].filter(Boolean).join(' ').slice(0,140);
-    const season = dict.season[v.season as keyof typeof dict.season];
-    const description = [dict.category.padangos, title, season, v.dot && 'DOT ' + v.dot].filter(Boolean).join(' · ');
+    const { title, description } = sellerCopy('padangos', v, dict, locale);
     return { title, description };
   }
+  const suggestion = category && (step === 3 || review)
+    ? sellerCopy(category, values, dict, locale) : null;
 
   const draftInput = useMemo(
     () => (category === null ? null : buildDraftInput(category, values)),
@@ -504,16 +510,25 @@ export function ListingForm({
       )}
 
       {pilot && step === 0 && !listingId && <PhotoAssistant locale={locale} busy={busy} setBusy={setBusy}
-        ready={(files, data, perItem) => {
+        ready={(files, data, perItem, disputed) => {
+          setConflicts(disputed ?? []);
           assist(true);
           setPending(files);
           setUnit(perItem);
           setCategory('padangos');
-          setValues({ ...data, city, ...generated(data) });
+          setValues({ ...data, city, ...generated({ ...data, city }) });
           setErrors({});
           setStep(1);
         }} />}
       {review && <p className="card p-4" role="status">{copy[locale][4]}</p>}
+      {review && conflicts.length > 0 && (
+        <p role="alert" className="card p-4">
+          {{ lt: 'Nesutampa duomenys. Patikrinkite ir įveskite ranka',
+            ru: 'Данные расходятся. Сверьте и заполните вручную',
+            en: 'Conflicting details. Check and enter manually' }[locale]}
+          {' · '}{conflicts.map(group => conflictNames[group]).join(', ')}
+        </p>
+      )}
       {/* Step 0 — category */}
       {step === 0 && (
         <fieldset className="space-y-3">
@@ -640,6 +655,27 @@ export function ListingForm({
       {/* Step 3 — title, description, location */}
       {(step === 3 || review) && (
         <div className="space-y-4">
+          {suggestion && (
+            <details className="card space-y-3 p-4" open={review || undefined}>
+              <summary className="cursor-pointer font-bold">{suggestion.labels[2]}</summary>
+              <p className="break-words font-semibold">{suggestion.title}</p>
+              <p className="whitespace-pre-line break-words text-sm">{suggestion.description}</p>
+              {suggestion.check.length > 0 && (
+                <p className="text-sm text-ink-muted">{suggestion.labels[1]} · {suggestion.check.join(' · ')}</p>
+              )}
+              <button type="button" className="btn-primary"
+                disabled={busy || !suggestion.title || Boolean(values.title?.trim() && values.description?.trim())}
+                onClick={() => {
+                  setValues(current => fillMissing(current, suggestion));
+                  setErrors(current => {
+                    const next = { ...current };
+                    if (!values.title?.trim()) delete next.title;
+                    if (!values.description?.trim()) delete next.description;
+                    return next;
+                  });
+                }}>{suggestion.labels[3]}</button>
+            </details>
+          )}
           <div>
             <label htmlFor="field-title" className="field-label">
               {dict.form.title} <span className="text-brand">*</span>

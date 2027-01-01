@@ -13,7 +13,12 @@ load_index (integer), speed_index (letter), dot (four digit WWYY string), tread_
 (number only from clear metric gauge). If different tires conflict omit affected fields.
 Only from explicit seller note: season (winter, summer, all_season), condition (used, new),
 quantity (integer, never infer from set or photos), unit_eur (per tire), total_eur (whole lot).
-Omit ambiguous prices. All measurements and prices are JSON numbers.`;
+Omit ambiguous prices. All measurements and prices are JSON numbers.
+Act as a listing reviewer too. If there are conflicting observations, include
+a conflicts array of affected groups only: "identity" (brand or model), "size"
+(width, aspect ratio or diameter), "dot", "tread" (different measured depths),
+"terms" (prices or counts disagree or ambiguous unit). Omit the disputed fields.
+Never infer authenticity, vehicle compatibility, safety, repairs or guarantees.`;
 let nextCall = 0;
 const fail = (status: number) => new Response(null, {status});
 
