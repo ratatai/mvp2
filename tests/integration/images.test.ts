@@ -70,9 +70,6 @@ function at<T>(items: readonly T[], index: number): T {
 }
 
 /** A synthetic upload, already sitting in the bucket. */
-process.env.NEXT_PUBLIC_SUPABASE_URL ??= 'https://project.supabase.test';
-process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??= 'synthetic-anon-key';
-
 function upload(name: string): NewImageInput {
   return {
     storagePath: `${TEST_USER_ID}/${TEST_LISTING_ID}/${name}.jpg`,
@@ -119,12 +116,15 @@ function existingImage(
 }
 
 beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.test');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'synthetic-anon-key');
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   holder.createClient = () =>
     Promise.reject(new Error('the fake Supabase client was not installed'));
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
