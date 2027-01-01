@@ -1,3 +1,4 @@
+import { isUnitPrice } from '@/domain/unit-price';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -88,7 +89,7 @@ export function ListingCard({
               {formatPrice(listing.price, locale)}
             </p>
             <p className="text-xs text-ink-muted">
-              {listing.quantity === 1 ? dict.listing.priceForOne : dict.listing.priceBasisUnspecified}
+              {isUnitPrice(listing) ? dict.listing.priceForOne : dict.listing.priceBasisUnspecified}
             </p>
           </div>
 

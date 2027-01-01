@@ -47,7 +47,7 @@ it('returns only draft values and limits repeated API calls', async () => {
     content:JSON.stringify({brand:'Kleber',unit_eur:40,quantity:4,status:'active'})
   }}]}));
   vi.stubGlobal('fetch',call);
-  expect(await (await POST(request())).json()).toEqual({values:{brand:'Kleber',quantity:'4',price:'160'},unit:40});
+  expect(await (await POST(request())).json()).toEqual({values:{brand:'Kleber',quantity:'4',price:'40'},unit:40});
   expect((await POST(request())).status).toBe(429);
   expect(call).toHaveBeenCalledTimes(1);
   expect(rpc).toHaveBeenLastCalledWith('agent_credits',{action:'photo',ticket:expect.any(String)});

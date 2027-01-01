@@ -10,6 +10,7 @@ import type { Listing } from '@/domain/listing.contract';
 import { primaryImageOf } from '@/domain/listing.mapper';
 import { getDictionary } from '@/i18n';
 import type { Locale } from '@/i18n/config';
+import { isUnitPrice } from '@/domain/unit-price';
 import { formatDate, formatPrice } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { Bulk } from './community';
@@ -77,11 +78,12 @@ export function Inventory({listings, locale, owner, status, offline}:{
   const badges = {active:d.statusActive, draft:d.statusDraft, sold:d.statusSold, archived:d.statusArchived};
   const items = [...listings.map(item => ({
     listing:item as Listing|null, id:item.id, title:item.title, status:item.status, category:item.category,
-    price:item.price as number|null, city:item.city, updated:item.updated_at,
+    known:isUnitPrice(item), price:item.price as number|null, city:item.city, updated:item.updated_at,
     specs:indexSpecs(item.specs), href:routes.editListing(locale,item.id)
   })), ...local.map(item => ({
     listing:null, id:item.id, title:item.values.title || item.values.brand || dict.category[item.category],
     category:item.category, status:'draft' as const, city:item.values.city, updated:item.updated_at,
+    known:item.values.price_basis==='unit' || item.values.quantity==='1',
     price:item.values.price ? Number(item.values.price) : null,
     specs:indexSpecs(item.values), href:routes.createListing(locale)+'?draft='+item.id
   }))];
@@ -91,6 +93,8 @@ export function Inventory({listings, locale, owner, status, offline}:{
     return query.trim().split(/\s+/).every(word => haystack.includes(searchable(word)));
   }).sort((a,b) => {
     if (sort === 'low' || sort === 'high') {
+      if (a.known !== b.known) return a.known ? -1 : 1;
+      if (!a.known) return 0;
       if (a.price === null || b.price === null) return Number(a.price === null)-Number(b.price === null);
       return (a.price-b.price)*(sort === 'low' ? 1 : -1);
     }
@@ -147,7 +151,7 @@ export function Inventory({listings, locale, owner, status, offline}:{
             </div>
             <div className="flex flex-wrap justify-between gap-2">
               <h3 className="min-w-0 flex-1 basis-60 break-words text-base sm:text-lg"><Link href={url} className="hover:underline">{item.title}</Link></h3>
-              {item.price!==null && <strong className="text-xl">{formatPrice(item.price,locale)}</strong>}
+              {item.price!==null && <strong className="text-xl">{formatPrice(item.price,locale)} <small>{item.known ? dict.listing.priceForOne : dict.form.checkPrice}</small></strong>}
             </div>
             <p className="mt-1 break-words text-sm text-ink-muted">{[dict.category[item.category],row && row.quantity+' '+dict.common.pieces,item.city].filter(Boolean).join(' · ')}</p>
           </div>

@@ -16,6 +16,7 @@ import { revalidatePath } from 'next/cache';
 import type { ListingStatus } from '@/domain/canonical';
 import { isListingStatus } from '@/domain/canonical';
 import type { ListingDraft } from '@/domain/listing.contract';
+import { unitSubmission } from '@/domain/unit-price';
 import { parseListingDraft } from '@/domain/listing.validation';
 import {
   addImages,
@@ -66,6 +67,7 @@ export async function createDraftAction(
   const user = await getSessionUser();
   if (user === null) return NOT_AUTHENTICATED;
 
+  if (!unitSubmission(input)) return { ok: false, error: 'validation', issues: ['price'] };
   const parsed = parseListingDraft(input);
   if (!parsed.ok) {
     return { ok: false, error: 'validation', issues: parsed.issues };
@@ -92,6 +94,7 @@ export async function updateListingAction(
   const user = await getSessionUser();
   if (user === null) return NOT_AUTHENTICATED;
 
+  if (!unitSubmission(input)) return { ok: false, error: 'validation', issues: ['price'] };
   const parsed = parseListingDraft(input);
   if (!parsed.ok) {
     return { ok: false, error: 'validation', issues: parsed.issues };

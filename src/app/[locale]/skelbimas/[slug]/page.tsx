@@ -1,3 +1,4 @@
+import { isUnitPrice } from '@/domain/unit-price';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -91,7 +92,7 @@ export default async function ListingPage({
     name: listing.title,
     description: listing.description,
     ...(image === null ? {} : { image: [image.public_url] }),
-    ...(listing.quantity === 1 && { offers: {
+    ...(isUnitPrice(listing) && { offers: {
       '@type': 'Offer',
       price: listing.price,
       priceCurrency: listing.currency,
@@ -132,7 +133,7 @@ export default async function ListingPage({
               {formatPrice(listing.price, locale)}
             </p>
             <p className="mt-1 text-sm text-ink-muted">
-              {listing.quantity === 1 ? dict.listing.priceForOne : dict.listing.priceBasisUnspecified}
+              {isUnitPrice(listing) ? dict.listing.priceForOne : dict.listing.priceBasisUnspecified}
             </p>
 
             <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">

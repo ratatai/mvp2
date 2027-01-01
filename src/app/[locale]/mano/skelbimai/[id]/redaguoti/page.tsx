@@ -44,7 +44,7 @@ export default async function EditListingPage({
           id: listing.id,
           slug: listing.slug,
           category: listing.category,
-          values: draftToFormValues({
+          values: { price_basis: listing.price_basis ?? '', ...draftToFormValues({
             title: listing.title,
             description: listing.description,
             condition: listing.condition,
@@ -53,7 +53,7 @@ export default async function EditListingPage({
             city: listing.city,
             area: listing.area,
             specs: listing.specs,
-          }),
+          }) },
           images: listing.images.map((image) => ({
             id: image.id,
             public_url: image.public_url,

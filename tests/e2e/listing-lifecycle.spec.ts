@@ -74,7 +74,7 @@ const UI = {
   tireSection: 'Padangos',
 
   // step 2 — price
-  price: 'Kaina (EUR)',
+  price: 'Vieneto kaina (EUR)',
   quantity: 'Kiekis (vnt.)',
   condition: 'Būklė',
 

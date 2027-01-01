@@ -136,6 +136,7 @@ interface ListingBase {
   readonly description: string;
   readonly condition: ListingCondition;
   readonly price: number;
+  readonly price_basis?: 'unit' | null;
   readonly currency: 'EUR';
   readonly quantity: number;
   readonly country: string;

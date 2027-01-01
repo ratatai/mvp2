@@ -45,13 +45,16 @@ export function photoDraft(raw: unknown, note: string) {
   }
   const calculated = unit_eur && data.quantity
     ? Math.round(unit_eur * 100) * data.quantity / 100 : undefined;
-  const total = total_eur ?? calculated;
-  if (total && (!calculated || calculated === total)) values.price = String(total);
-  if (calculated && total_eur && calculated !== total_eur) {
+  // A lot total is not an item price. Do not divide or multiply the seller's input.
+  if (unit_eur && (total_eur === undefined || calculated === total_eur)) {
+    values.price = String(unit_eur);
+  } else if (total_eur !== undefined) {
     conflicts.push('terms');
+  }
+  if (calculated && total_eur && calculated !== total_eur) {
     delete values.quantity;
   }
-  return { values, ...(conflicts.length ? { conflicts: [...new Set(conflicts)] } : {}), unit: total_eur === undefined ? unit_eur : undefined };
+  return { values, ...(conflicts.length ? { conflicts: [...new Set(conflicts)] } : {}), unit: values.price ? unit_eur : undefined };
 }
 
 export function pilotAllowed(id: string) {

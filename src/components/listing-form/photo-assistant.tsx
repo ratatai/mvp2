@@ -28,7 +28,7 @@ async function resize(file: File) {
 
 export function PhotoAssistant({locale, ready, busy, setBusy}: {
   locale: Locale; busy: boolean; setBusy: (busy: boolean) => void;
-  ready: (files: File[], values: Record<string,string>, unit?: number, conflicts?: string[]) => void;
+  ready: (files: File[], values: Record<string,string>, conflicts?: string[]) => void;
 }) {
   const t = copy[locale];
   const credits = creditText[locale];
@@ -61,7 +61,7 @@ export function PhotoAssistant({locale, ready, busy, setBusy}: {
         return show(t[5] + ' (' + (problem?.reason ?? response.status) + ')');
       }
       const draft = await response.json();
-      ready(files, draft.values, draft.unit, draft.conflicts);
+      ready(files, draft.values, draft.conflicts);
     } catch { show(t[5]); } finally { setBusy(false); }
   }
   return <details className="card p-4">
