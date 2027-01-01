@@ -22,10 +22,14 @@ export function sellerCopy(category: ListingCategory, v: Fields, dict: Dictionar
   const details: string[] = [];
   const check: string[] = [];
   const headings: string[] = [];
+  const compact: string[] = [];
+  const sizes: string[] = [];
   if (category !== 'ratlankiai') {
     const size = ['width','aspect_ratio','diameter'].every(k => /^\d+$/.test(tire(k)))
       ? tire('width') + '/' + tire('aspect_ratio') + ' R' + tire('diameter') : '';
     const name = join([tire('brand'), tire('model'), size]);
+    compact.push(join([tire('brand'), size]));
+    sizes.push(size);
     headings.push(name);
     const season = tire('season');
     const seasonName = ['winter','summer','all_season'].includes(season)
@@ -48,7 +52,10 @@ export function sellerCopy(category: ListingCategory, v: Fields, dict: Dictionar
     const diameter = rim('diameter');
     const mismatch = wheels && diameter && tire('diameter') && diameter !== tire('diameter');
     if (mismatch) check.push(dict.specs.diameter);
-    const name = join([rim('brand'), rim('model'), diameter && !mismatch ? 'R' + diameter : '', rim('pcd')]);
+    const fit = join([diameter && !mismatch ? 'R' + diameter : '', rim('pcd')]);
+    const name = join([rim('brand'), rim('model'), fit]);
+    compact.push(join([rim('brand'), fit]));
+    sizes.push(fit);
     headings.push(name);
     details.push(section(wheels ? dict.category.ratlankiai : name, join([wheels ? name : '',
       rim('rim_width') && numeric(rim('rim_width')) + 'J',
@@ -56,7 +63,10 @@ export function sellerCopy(category: ListingCategory, v: Fields, dict: Dictionar
     ], ' · ')));
     for (const field of ['pcd','et','cb'] as const) if (!rim(field)) check.push(dict.specs[field]);
   }
-  const title = join(headings, ' + ').slice(0, 140).trim();
+  // Drop whole fields, never part of a diameter or bolt pattern.
+  const title = [headings, compact, sizes]
+    .map(parts => join(parts, ' + '))
+    .find(candidate => candidate.length <= 140) ?? '';
   const condition = clean('condition');
   const quantity = clean('quantity');
   const kind = category === 'padangos' ? 0 : category === 'ratlankiai' ? 1 : 2;

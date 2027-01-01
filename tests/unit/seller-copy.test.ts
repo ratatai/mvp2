@@ -52,3 +52,19 @@ it('writes a single rim without suggesting a set',()=>{
  const d=sellerCopy('ratlankiai',{...rim,quantity:'1'},ru,'ru');
  expect(d.description).toContain('Продаю диск · 1 шт.');
 });
+it.each(['lt','ru','en'] as const)('never cuts technical values in long %s titles', locale => {
+  const dict = getDictionary(locale);
+  const brand = 'A'.repeat(60);
+  const model = 'B'.repeat(69);
+  const tyre = sellerCopy('padangos', { ...tire, brand, model }, dict, locale);
+  expect(tyre.title).toBe(brand + ' 355/30 R20');
+  expect(tyre.description).toContain(model);
+  const disk = sellerCopy('ratlankiai', { ...rim, brand, model: model + 'X' }, dict, locale);
+  expect(disk.title).toBe(brand + ' R20 5x120');
+  const wheels = sellerCopy('komplektiniai_ratai', {
+    'tire.brand': brand, 'tire.model': model, 'tire.width': '375',
+    'tire.aspect_ratio': '30', 'tire.diameter': '20',
+    'rim.brand': brand, 'rim.diameter': '20', 'rim.pcd': '5x120',
+  }, dict, locale);
+  expect(wheels.title).toBe('375/30 R20 + R20 5x120');
+});
