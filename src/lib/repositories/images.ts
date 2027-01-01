@@ -15,6 +15,8 @@ import {
   type ListingImage,
 } from '@/domain/listing.contract';
 import { rowToImage, sortImages } from '@/domain/listing.mapper';
+import { getPublicEnv } from '@/lib/env';
+import { isOwnedStoragePath, publicUrlForPath } from '@/lib/storage-path';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type { RepoResult } from './listings';
 
@@ -93,10 +95,21 @@ export async function addImages(
   if (images.length === 0) return { ok: true, data: [] };
 
   const supabase = await createSupabaseServerClient();
+  const { supabaseUrl } = getPublicEnv();
 
   if (!(await assertOwnership(supabase, listingId, userId))) {
     await removeStorageObjects(images.map((image) => image.storagePath));
     return { ok: false, error: 'forbidden' };
+  }
+
+  // The paths come from the browser. Accept only objects in the caller's own
+  // folder for this listing; clean up the ones that are theirs and refuse.
+  const owned = images.filter((image) =>
+    isOwnedStoragePath(image.storagePath, userId, listingId)
+  );
+  if (owned.length !== images.length) {
+    await removeStorageObjects(owned.map((image) => image.storagePath));
+    return { ok: false, error: 'validation' };
   }
 
   const { data: existing, error: existingError } = await supabase
@@ -129,7 +142,8 @@ export async function addImages(
   const payload = images.map((image, index) => ({
     listing_id: listingId,
     storage_path: image.storagePath,
-    public_url: image.publicUrl,
+    // Rebuilt here: a client-supplied URL could point anywhere.
+    public_url: publicUrlForPath(supabaseUrl, LISTING_IMAGES_BUCKET, image.storagePath),
     position: nextPosition + index,
     is_primary: !hasPrimary && index === 0,
   }));

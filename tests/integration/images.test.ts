@@ -70,6 +70,9 @@ function at<T>(items: readonly T[], index: number): T {
 }
 
 /** A synthetic upload, already sitting in the bucket. */
+process.env.NEXT_PUBLIC_SUPABASE_URL ??= 'https://project.supabase.test';
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??= 'synthetic-anon-key';
+
 function upload(name: string): NewImageInput {
   return {
     storagePath: `${TEST_USER_ID}/${TEST_LISTING_ID}/${name}.jpg`,
@@ -188,9 +191,33 @@ describe('addImages', () => {
     expect(at(rows, 0)['position']).toBe(0);
     expect(at(rows, 1)['is_primary']).toBe(false);
     expect(at(rows, 1)['position']).toBe(1);
+    // The stored URL is rebuilt on the server, not taken from the browser.
+    expect(at(rows, 0)['public_url']).toBe(
+      `https://project.supabase.test/storage/v1/object/public/listing-images/${TEST_USER_ID}/${TEST_LISTING_ID}/one.jpg`
+    );
 
     // A successful insert must not touch Storage.
     expect(removals(fake)).toHaveLength(0);
+  });
+
+  it('refuses a path outside the owner folder and stores nothing', async () => {
+    const fake = install({ responses: { listings: [OWNED] } });
+
+    const result = await addImages(TEST_LISTING_ID, TEST_USER_ID, [
+      upload('mine'),
+      {
+        storagePath: `${OTHER_USER_ID}/${TEST_LISTING_ID}/theirs.jpg`,
+        publicUrl: 'https://tracker.example.invalid/pixel.gif',
+      },
+    ]);
+
+    expect(result).toEqual({ ok: false, error: 'validation' });
+    expect(insertedRows(fake)).toHaveLength(0);
+    // Only the caller's own upload is cleaned up; the foreign path is never touched.
+    const removed = removals(fake);
+    expect(removed).toHaveLength(1);
+    expect(JSON.stringify(removed)).toContain('mine.jpg');
+    expect(JSON.stringify(removed)).not.toContain('theirs.jpg');
   });
 
   it('does not steal the primary flag when the listing already has one', async () => {
