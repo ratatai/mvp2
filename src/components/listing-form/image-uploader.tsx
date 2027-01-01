@@ -1,5 +1,6 @@
 'use client';
 
+import { cleanListingPhoto } from '@/lib/clean-listing-photo';
 import Image from 'next/image';
 import { useCallback, useRef, useState, useTransition } from 'react';
 
@@ -119,7 +120,10 @@ export function ImageUploader({
       const uploaded: { storagePath: string; publicUrl: string }[] = [];
 
       try {
-        for (const file of selected) {
+        // Decode sequentially and finish the entire batch before any upload.
+        const cleaned: Blob[] = [];
+        for (const source of selected) cleaned.push(await cleanListingPhoto(source));
+        for (const file of cleaned) {
           const path = `${userId}/${listingId}/${generateFileName(file.type)}`;
 
           const { error: uploadError } = await supabase.storage
