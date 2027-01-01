@@ -32,10 +32,50 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # Free request: no model is called and no tokens are billed. It tells an
+      # invalid or revoked key apart from everything else before the paid step.
+      - name: Check the Anthropic API key (no tokens used)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Secret ANTHROPIC_API_KEY is empty or missing."
+            exit 1
+          fi
+          code="$(curl -q -sS -o /dev/null -w '%{http_code}' --max-time 20 \
+            https://api.anthropic.com/v1/models \
+            -H "x-api-key: $ANTHROPIC_API_KEY" \
+            -H 'anthropic-version: 2023-06-01' || true)"
+          echo "Anthropic API key check: HTTP $code"
+          case "$code" in
+            200) ;;
+            401) echo "::error::Anthropic rejected the key (401): it is invalid, revoked or from another workspace."; exit 1 ;;
+            403) echo "::error::Anthropic refused the key (403): the key or workspace lacks permission."; exit 1 ;;
+            *) echo "::warning::Unexpected status $code from the key check; continuing." ;;
+          esac
       - name: Run Claude Code
+        id: claude
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_args: >-
             --max-turns 25
             --allowedTools "Bash(npm ci),Bash(npm install --package-lock-only --save-exact next@15.5.27),Bash(npm run lint),Bash(npm run typecheck),Bash(npm run test),Bash(npm run build),Bash(git checkout -b:*),Bash(git show origin/main:CLAUDE.md),Bash(npm audit --package-lock-only --json),Bash(npm audit --omit=dev --package-lock-only --json),Bash(npm ls:*),Bash(npm explain:*),Bash(env -u NEXT_PUBLIC_SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_ANON_KEY -u NEXT_PUBLIC_SITE_URL npm run build)"
+      # The action hides Claude's output, so a refused request shows only
+      # is_error:true. Print just the final result text (for example a billing or
+      # model-access message). It holds no prompt, code or secret values.
+      - name: Show why Claude stopped
+        if: failure() && steps.claude.conclusion == 'failure'
+        run: |
+          f="$RUNNER_TEMP/claude-execution-output.json"
+          if [ ! -s "$f" ]; then
+            echo "No Claude execution file was written."
+            exit 0
+          fi
+          jq -r '
+            (if type == "array" then . else [.] end)
+            | map(select(.type == "result"))
+            | last
+            | "subtype=\(.subtype // "-") is_error=\(.is_error // "-") turns=\(.num_turns // "-") cost_usd=\(.total_cost_usd // "-")",
+              "reason: \((.result // .error // "not reported") | tostring | .[0:400])"
+          ' "$f" || echo "Could not read the Claude execution file."
